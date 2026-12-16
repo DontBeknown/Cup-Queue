@@ -56,3 +56,5 @@ The migration command applies pending versioned SQL files in `db/migrations` and
 6. Use the production HTTPS domain listed under **Settings → Domains**. Open it on a phone using a regular browser session and confirm the CupQueue page loads. Open `/api/health` on that same domain and expect HTTP `200` and `{"status":"ok"}`. The route runs `SELECT 1` on the configured database. A database or configuration failure returns HTTP `503` and `{"status":"unavailable"}`.
 
 To redeploy, apply any new demo migrations and rerun the production deploy from the linked directory. Redeploy after changing a Vercel environment variable, then repeat both HTTPS checks. Record the build, stable URL, phone/browser, and database result in the demo handoff.
+
+CQ-01A passed on the [production demo](https://cup-queue.vercel.app/) with build `504bcdd`. The owner confirmed that the page opened on a phone. The public health route returned HTTP 200 with `{"status":"ok"}` through the deployed Neon connection.
