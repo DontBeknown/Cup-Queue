@@ -26,7 +26,7 @@ Set up the Git repository and a single strict TypeScript Next.js app with the su
 Deploy the app at a stable Vercel HTTPS URL and connect it to the demo Neon database.
 
 - [ ] The deployed app opens from a phone. A server-side connection check confirms that the deployment can reach the configured Neon database.
-- [ ] Document the deployment, migration, and server-side configuration steps so the demo can be redeployed.
+- [x] Document the deployment, migration, and server-side configuration steps so the demo can be redeployed.
 
 ### CQ-01B · Verify LINE identity and message receipt
 

@@ -16,17 +16,19 @@
   },
   "dependencies": {
     "next": "16.5.2",
+    "pg": "^8.0.0",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react-dom": "^19.2.0",
+    "server-only": "^0.0.1"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
+    "@types/pg": "^8.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "eslint": "^9.0.0",
     "eslint-config-next": "16.5.2",
     "node-pg-migrate": "^9.0.1",
-    "pg": "^8.0.0",
     "prettier": "^3.0.0",
     "typescript": "^5.9.0"
   }
