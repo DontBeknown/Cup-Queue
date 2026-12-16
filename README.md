@@ -33,7 +33,15 @@ Once PostgreSQL is ready, copy `.env.example` to `.env.local` and set `DATABASE_
 npm run db:migrate
 ```
 
-The migration command applies pending versioned SQL files in `db/migrations` and records applied migrations in PostgreSQL. The starter app has no application schema yet.
+The migration command applies pending versioned SQL files in `db/migrations` and records applied migrations in PostgreSQL.
+
+## Configure staff sign-in
+
+Set `STAFF_USERNAME` and `STAFF_PASSWORD` in `.env.local` for local development and in the server environment for deployment. Choose a unique shared password. Set `APP_ORIGIN` to the exact origin staff use, such as `http://localhost:3000` locally or the stable HTTPS origin in production. Omit the trailing slash. Apply the migrations and open `/staff`.
+
+The café login allows five failed attempts in a 15-minute window shared across app instances. A successful sign-in resets the counter. Once the limit is reached, sign-in is available again when the window ends. Staff sessions last eight hours.
+
+To run the staff integration tests, build the app and set `CQ02_TEST_DATABASE_URL` to a migrated, isolated test database. Run `npm run test:staff`. The tests start two local app instances on ports 3310 and 3311 and update the test database's login limit and session fixtures.
 
 ## Deploy the café demo
 

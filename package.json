@@ -12,6 +12,7 @@
     "start": "next start",
     "lint": "eslint .",
     "test": "node --conditions=react-server --test tests/line-id-token.test.mjs",
+    "test:staff": "node --conditions=react-server --test tests/staff-session.test.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:migrate": "node --env-file-if-exists=.env.local node_modules/node-pg-migrate/bin/node-pg-migrate.js up --migrations-dir \"db/migrations/*.sql\" --use-glob"
