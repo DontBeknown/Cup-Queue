@@ -3,4 +3,5 @@
 /package-lock.json
 /*.tsbuildinfo
 /*.md
+/docs/*.md
 !/README.md

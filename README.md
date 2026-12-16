@@ -58,3 +58,22 @@ The migration command applies pending versioned SQL files in `db/migrations` and
 To redeploy, apply any new demo migrations and rerun the production deploy from the linked directory. Redeploy after changing a Vercel environment variable, then repeat both HTTPS checks. Record the build, stable URL, phone/browser, and database result in the demo handoff.
 
 CQ-01A passed on the [production demo](https://cup-queue.vercel.app/) with build `504bcdd`. The owner confirmed that the page opened on a phone. The public health route returned HTTP 200 with `{"status":"ok"}` through the deployed Neon connection.
+
+## Verify LINE identity and push receipt
+
+1. In the [LINE Developers Console](https://developers.line.biz/console/), use a LINE Login channel and the café test Official Account's Messaging API channel under the same provider. If the LINE Login channel is in development, grant the test account access to the channel. [LINE Login setup](https://developers.line.biz/en/docs/line-login/getting-started/) · [Messaging API setup](https://developers.line.biz/en/docs/messaging-api/getting-started/)
+2. Add an app in the LINE Login channel's **LIFF** tab. Use `https://cup-queue.vercel.app/line-smoke` as the endpoint and enable the `openid` scope. Copy the LIFF ID. [LIFF setup](https://developers.line.biz/en/docs/liff/registering-liff-apps/)
+3. Set these Vercel variables for **Production** and redeploy:
+
+   | Name                        | Value                                                                                                                     |
+   | --------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+   | `LINE_LIFF_ID`              | The LIFF ID from the LIFF tab                                                                                             |
+   | `LINE_LOGIN_CHANNEL_ID`     | The LINE Login channel ID from Basic settings                                                                             |
+   | `LINE_CHANNEL_ACCESS_TOKEN` | A valid channel access token from the Messaging API channel                                                               |
+   | `LINE_SMOKE_CODE`           | A private random test code of at least 32 characters. In PowerShell, generate one with `[guid]::NewGuid().ToString("N")`. |
+
+4. On the test phone, add the test Official Account as a friend. Open `https://liff.line.me/<LIFF_ID>` inside LINE, enter the test code, and tap **ส่งข้อความทดสอบ**.
+5. After the page shows **LINE รับคำขอแล้ว**, check the Official Account chat for **ทดสอบการแจ้งเตือน CupQueue สำหรับคิวรับเครื่องดื่ม**. Record the deployment, whether both channels were under the same provider, and the phone's receipt result. Keep tokens, test codes, and LINE user IDs out of shared evidence.
+6. To disable the test endpoint after the check, remove `LINE_SMOKE_CODE` from Production and redeploy.
+
+CQ-01B live verification is pending LINE configuration and receipt on the test phone.

@@ -2,6 +2,7 @@
   "name": "cupqueue",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "engines": {
     "node": "24.x"
   },
@@ -10,11 +11,13 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
+    "test": "node --conditions=react-server --test tests/line-id-token.test.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:migrate": "node --env-file-if-exists=.env.local node_modules/node-pg-migrate/bin/node-pg-migrate.js up --migrations-dir \"db/migrations/*.sql\" --use-glob"
   },
   "dependencies": {
+    "@line/liff": "^2.32.1",
     "next": "16.5.2",
     "pg": "^8.0.0",
     "react": "^19.2.0",
