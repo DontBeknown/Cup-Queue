@@ -76,4 +76,4 @@ CQ-01A passed on the [production demo](https://cup-queue.vercel.app/) with build
 5. After the page shows **LINE รับคำขอแล้ว**, check the Official Account chat for **ทดสอบการแจ้งเตือน CupQueue สำหรับคิวรับเครื่องดื่ม**. Record the deployment, whether both channels were under the same provider, and the phone's receipt result. Keep tokens, test codes, and LINE user IDs out of shared evidence.
 6. To disable the test endpoint after the check, remove `LINE_SMOKE_CODE` from Production and redeploy.
 
-CQ-01B live verification is pending LINE configuration and receipt on the test phone.
+CQ-01B passed on the [production deployment](https://vercel.com/enezor/cup-queue/5RABFr51TfMN3HHsTP4H6bvXwjq6) with build `4dc92d9`. The LINE Login and Messaging API channels were under the same provider. The tester opened LIFF in LINE, completed server-side identity verification, and confirmed receipt of the Thai test message in the **Cup Queue (Test)** Official Account chat.
