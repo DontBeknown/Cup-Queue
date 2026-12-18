@@ -24,7 +24,7 @@ test("waiting pickups can only be activated on their Bangkok issue date", () => 
 test("staff queue methods reject unissued principals before accessing the database", async () => {
   const queue = createPickupQueue();
   for (const call of [
-    () => queue.listActivePickups({}),
+    () => queue.listOpenPickups({}),
     () => queue.findPickups({}, 24),
     () => queue.getPickup({}, "pickup"),
     () => queue.applyPickupAction({}, "pickup", "activate"),
@@ -85,11 +85,24 @@ test("staff dated actions and LINE retry run through PostgreSQL", async (t) => {
   const [todayCustomer, yesterdayCustomer, staleCustomer] = accounts;
   const { ticket: yesterday } = await queue.claimOrReopen(yesterdayCustomer);
   const { ticket: stale } = await queue.claimOrReopen(staleCustomer);
-  assert.deepEqual(await queue.listActivePickups(staff), []);
+  assert.deepEqual(
+    (await queue.listOpenPickups(staff)).map(({ pickupId, nextAction }) => [
+      pickupId,
+      nextAction,
+    ]),
+    [
+      [yesterday.pickupId, "activate"],
+      [stale.pickupId, "activate"],
+    ],
+  );
 
   clock = new Date("2030-05-12T17:00:00.000Z");
   const { ticket: today } = await queue.claimOrReopen(todayCustomer);
   assert.equal(today.pickupNumber, yesterday.pickupNumber);
+  assert.deepEqual(
+    (await queue.listOpenPickups(staff)).map(({ pickupId }) => pickupId),
+    [today.pickupId],
+  );
   const matches = await queue.findPickups(staff, today.pickupNumber);
   assert.deepEqual(
     matches.map(({ status }) => status),
@@ -184,7 +197,7 @@ test("staff dated actions and LINE retry run through PostgreSQL", async (t) => {
     (await queue.retryReadyNotification(staff, today.pickupId)).conflict,
     "pickup_not_ready",
   );
-  assert.deepEqual(await queue.listActivePickups(staff), []);
+  assert.deepEqual(await queue.listOpenPickups(staff), []);
   assert.equal(
     (await queue.getPickup(staff, today.pickupId)).status,
     "picked_up",
@@ -226,7 +239,7 @@ test("staff dated actions and LINE retry run through PostgreSQL", async (t) => {
     "notification_failed",
   );
   assert.deepEqual(
-    (await queue.listActivePickups(staff)).map((row) => row.pickupId),
+    (await queue.listOpenPickups(staff)).map((row) => row.pickupId),
     [second.pickupId, third.pickupId],
   );
   const { ticket: fourth } = await queue.claimOrReopen(todayCustomer);
@@ -307,13 +320,29 @@ test("staff dated actions and LINE retry run through PostgreSQL", async (t) => {
   const dated = await queue.findPickups(staff, 1);
   assert.equal(dated.at(-1).pickupId, oldActive);
   assert.ok(dated.every((row) => row.pickupId !== oldClosed));
-  const sortedActive = (await queue.listActivePickups(staff)).map(
-    (row) => row.pickupId,
+  clock = new Date("2030-05-14T17:00:00Z");
+  const waitingToday = randomUUID();
+  await db.query(`INSERT INTO daily_pickup_counter (issue_date, last_number)
+    VALUES ('2030-05-15', 1)`);
+  await db.query(
+    `INSERT INTO pickup_number (id, issue_date, number, line_user_id, status, issued_at)
+     VALUES ($1, '2030-05-15', 1, 'today-waiting', 'waiting_for_activation', $2)`,
+    [waitingToday, clock],
   );
-  assert.deepEqual(sortedActive, [
-    second.pickupId,
-    ...[third.pickupId, fourth.pickupId, oldActive].sort(),
-  ]);
+  const open = await queue.listOpenPickups(staff);
+  assert.deepEqual(
+    open.map((row) => row.pickupId),
+    [
+      waitingToday,
+      second.pickupId,
+      ...[third.pickupId, fourth.pickupId, oldActive].sort(),
+    ],
+  );
+  assert.equal(open[0].nextAction, "activate");
+  assert.equal(
+    open.find((row) => row.pickupId === oldActive).pickupNumber,
+    open[0].pickupNumber,
+  );
 
   await endStaffSession(token);
   await assert.rejects(queue.getPickup(staff, today.pickupId), {

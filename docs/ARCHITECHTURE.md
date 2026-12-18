@@ -171,12 +171,12 @@ Define each path under `src/app/api/` using `route.ts` and a `[pickupId]` segmen
 | `GET /api/customer/pickups/{pickupId}` | LIFF bearer ID token | UUID path parameter. | `200 { ticket }` with current status. Refreshing this route never allocates a pickup. |
 | `POST /api/staff/session` | Shared café credentials | `{ username, password }` as nonempty strings with bounded lengths. | `204` with the staff session cookie. |
 | `DELETE /api/staff/session` | Staff session cookie if present | No body. | `204` with the cookie cleared, including for an absent or expired session. |
-| `GET /api/staff/pickups` | Staff session cookie | Optional single `number` query parameter. Without it, list the active queue. | `200 { pickups: StaffPickup[] }`. An empty list is a successful response. |
+| `GET /api/staff/pickups` | Staff session cookie | Optional single `number` query parameter. Without it, list today's waiting tickets by number, followed by all active pickups in activation order. | `200 { pickups: StaffPickup[] }`. An empty list is a successful response. |
 | `GET /api/staff/pickups/{pickupId}` | Staff session cookie | UUID path parameter. | `200 { pickup }` for the current staff row. |
 | `PATCH /api/staff/pickups/{pickupId}` | Staff session cookie | UUID path parameter and `{ action }` from the action table. | `200 { pickup, outcome }` where `outcome` is `applied` or `already_applied`. A saved Ready transition stays successful when the LINE attempt fails. |
 | `POST /api/staff/pickups/{pickupId}/ready-notification/retry` | Staff session cookie | UUID path parameter, no body. | `200 { pickup }` after a retry attempt, including delivery failures, or when the notification was already accepted. |
 
-For staff search, trim surrounding whitespace and accept ASCII digits with optional leading zeros and one optional leading `#`. The normalized integer must be from 1 to 2147483647. A literal `#` in the query value must be URL-encoded, for example `?number=%23024`. Return dated results so staff can select the intended pickup ID.
+For the optional number lookup, trim surrounding whitespace and accept ASCII digits with optional leading zeros and one optional leading `#`. The normalized integer must be from 1 to 2147483647. A literal `#` in the query value must be URL-encoded, for example `?number=%23024`. Return dated results so staff can select the intended pickup ID.
 
 ### Credentials
 
@@ -200,7 +200,7 @@ Application errors use `{ error: { code } }`, with `pickup` alongside `error` on
 | `503` | `temporarily_unavailable` for a known temporary database or identity verification outage. |
 | `500` | `internal_error` for an unexpected server failure. |
 
-On staff session expiry, clear protected data from the screen and return to sign-in. After an uncertain staff mutation, read the saved row by ID before enabling another action. Refresh the visible customer ticket by ID and refresh staff list or search results without moving focus or clearing input.
+On staff session expiry, clear protected data from the screen and return to sign-in. After an uncertain staff mutation, read the saved row by ID before enabling another action. Refresh the visible customer ticket by ID and refresh the staff open queue without disturbing an unchanged row’s focus.
 
 ## Sequence diagrams
 
@@ -261,14 +261,14 @@ sequenceDiagram
     Auth->>DB: Store session token hash and expiry
     Auth-->>Route: Session token
     Route-->>UI: 204 with staff session cookie
-    Staff->>UI: Search for a pickup number
-    UI->>Route: GET /api/staff/pickups?number=024
+    Staff->>UI: Open or refresh the pickup queue
+    UI->>Route: GET /api/staff/pickups
     Route->>Auth: Verify staff session
     Auth-->>Route: Staff principal
-    Route->>Queue: findPickups(staff, 24)
-    Queue->>DB: Read dated matches and apply expiration if due
-    Queue-->>Route: Matching rows and available actions
-    Route-->>UI: 200 with matching pickups
+    Route->>Queue: listOpenPickups(staff)
+    Queue->>DB: Read today's waiting tickets and all active pickups
+    Queue-->>Route: Open rows and available actions
+    Route-->>UI: 200 with open pickups
     Staff->>UI: Select the dated ticket and confirm payment
     UI->>Route: PATCH /api/staff/pickups/{pickupId} with activate
     Route->>Route: Check origin and validate request

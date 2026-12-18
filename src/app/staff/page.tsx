@@ -25,14 +25,14 @@ export default async function StaffPage({
   });
 
   const initialPickups = staff
-    ? await pickupQueue.listActivePickups(staff).catch((error: unknown) => {
+    ? await pickupQueue.listOpenPickups(staff).catch((error: unknown) => {
         if (error instanceof StaffAuthorizationError) return null;
         console.error("The staff queue could not be loaded.");
-        return [];
+        return undefined;
       })
     : null;
 
-  if (!initialPickups) {
+  if (initialPickups === null) {
     const { expired } = await searchParams;
     return (
       <main className={styles.signIn}>

@@ -44,21 +44,13 @@ Center a form up to 400 px wide. Stack **เข้าสู่ระบบพน
 
 ## Staff dashboard
 
-Place **จัดการคิว** at the top left and **ออกจากระบบ** at the top right. On a landscape tablet or desktop, give the left third to finding a ticket and the remaining space to active orders. Keep the two areas visually distinct so an unconfirmed ticket cannot look like work already in progress.
+Place **จัดการคิว** and **ออกจากระบบ** in the header, with **อัปเดตคิว** above both lists. Use a warm cream panel for waiting tickets and a soft green panel for active orders. Display the live count beside each heading.
 
-### Left side · ยืนยันคิว
+### รอยืนยันวันนี้
 
-| หมายเลขคิว | การดำเนินการ |
-| --- | --- |
-| 024 | [ค้นหา] |
-| **#024** · 15 ธ.ค. 2569 | รอยืนยัน |
-| ยืนยันหลังลูกค้าชำระเงินแล้ว | **[ยืนยันคิว #024]** |
+List today's waiting tickets in ascending number order. Each row shows its number, issue date, **รอยืนยัน**, and **ยืนยันคิว #024**. Put **ยืนยันคิวหลังลูกค้าชำระเงินแล้ว** above the list. On activation, move the row to the active list, announce **เพิ่มคิว #024 แล้ว**, and focus the moved row if the action held focus. Show **ยังไม่มีคิวรอยืนยัน** when the list is empty.
 
-Use a numeric keyboard. Accept **24**, **024** or **#024** and display the same match. Enter runs the search. Staff check the date and activate with a separate tap after payment at the counter. On success, clear the field, return focus to it and announce **เพิ่มคิว #024 แล้ว**.
-
-If the number is already active, highlight its row. If the search has no match, show **ไม่พบคิวนี้ กรุณาตรวจสอบหมายเลข**. If two dates match, show both with their dates and statuses. Offer activation only for today's waiting ticket.
-
-### Right side · คิวที่กำลังดำเนินการ
+### คิวที่กำลังดำเนินการ
 
 Keep rows in activation order, oldest first. Align numbers at the left and next actions at the right. Each row has one primary action. These examples show three different orders after staff activate #024.
 
@@ -71,7 +63,7 @@ Keep rows in activation order, oldest first. Align numbers at the left and next 
 - **Preparing.** Update the row in place. The primary button names the action that will send the message. Keep row positions stable during refresh.
 - **Ready.** Show **พร้อมรับ** as soon as the server saves it. Show **กำลังส่ง…** while sending. On acceptance, show **LINE รับคำขอแล้ว**. The customer can collect the order even if the message fails.
 - **Retry.** Use an outlined secondary button beside the affected message. After a timeout, show **ยังยืนยันการส่งไม่ได้**. Staff can retry the same message within the agreed 24-hour window. Lock the button during the request. Remove it after acceptance, pickup or expiry of the retry window. For an unresolved send outside that window, show **ส่งซ้ำไม่ได้ กรุณาแจ้งลูกค้าที่เคาน์เตอร์**.
-- **Picked up.** After handover, staff tap **รับแล้ว**. Remove the confirmed row, announce **ส่งมอบคิว #022 แล้ว** and place keyboard focus on the next row or the queue heading. An empty queue reads **ยังไม่มีออเดอร์ในคิว**. Keep search available.
+- **Picked up.** After handover, staff tap **รับแล้ว**. Remove the confirmed row, announce **ส่งมอบคิว #022 แล้ว** and place keyboard focus on the next row or the queue heading. An empty queue reads **ยังไม่มีออเดอร์ในคิว**.
 
 ## Loading, errors and recovery
 
@@ -83,7 +75,7 @@ Keep rows in activation order, oldest first. Align numbers at the left and next 
 | Staff action times out | ยังยืนยันสถานะไม่ได้ | Fetch the saved state before enabling another action. Keep the row visible until confirmed. |
 | Staff session ends | กรุณาเข้าสู่ระบบอีกครั้ง | Hide queue data, return to sign-in and reload the queue after authentication. |
 
-Refresh visible screens automatically and check again when the user returns. Preserve scroll position and the search field. During a save, disable only the affected action and show **กำลังบันทึก…**. Reserve space for feedback so a second control cannot slide under the user's finger.
+Refresh visible screens automatically and check again when the user returns. Preserve focus and scroll position on unchanged rows. During a save, disable only the affected action and show **กำลังบันทึก…**. Reserve space for feedback so a second control cannot slide under the user's finger.
 
 ## Visual system
 
@@ -112,7 +104,7 @@ Use Noto Sans Thai with a system sans-serif fallback. Use regular body text, med
 
 ### Responsive behavior and accessibility
 
-- At 1024 px and wider, use two staff columns with a 24 px gutter. Below 1024 px, stack search above the queue. Below 768 px, group each order vertically with its status, notification and full-width primary action. Allow Thai labels to wrap.
+- At 58 rem and wider, show both staff panels side by side with a 24 px gutter. On smaller screens, stack the waiting panel above the active panel. Where a panel has less than 26 rem of content width, stack the row details and use a full-width primary action. Allow Thai labels to wrap.
 - Use a 3 px blue focus ring (`#2158A6`) with a 2 px white gap. Keep keyboard order aligned with reading order. Include the number and issue date in each row action’s accessible name.
 - Set the page language to Thai. Use one polite status region for changes such as **คิว #024 พร้อมรับแล้ว**. Announce each change once and keep focus where the user is working. Pair every status color with text.
 - Give immediate press feedback. Fade status changes over 150 ms and skip the fade when reduced motion is enabled. Keep the number visible throughout.
@@ -121,6 +113,6 @@ Use Noto Sans Thai with a system sans-serif fallback. Use regular body text, med
 
 - [ ] **CQ-03 and CQ-05** — On a 375 px phone in LINE, reopen #024 before and after activation. Check that the number stays the same and the Ready screen works without a LINE message.
 - [ ] **CQ-02A and CQ-04** — Cross midnight with one waiting and one active ticket. Verify the waiting ticket expires and staff can distinguish two dates with the same number.
-- [ ] **CQ-04** — Complete sign-in, lookup, activation and pickup by keyboard and by touch. Try an empty queue, a missing number and repeated activation.
+- [ ] **CQ-04A** — Complete sign-in, activation and pickup by keyboard and touch. Try both empty lists, two dates with the same number, and repeated activation.
 - [ ] **CQ-06 and CQ-06A** — Simulate a timeout, double-tap retry and verify one pickup notice. Check that pickup stays available throughout.
 - [ ] **CQ-07** — Check phone landscape, portrait tablet and desktop at 200% zoom. Confirm Thai text wraps without clipping, focus stays visible and status changes are announced once.

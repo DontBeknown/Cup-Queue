@@ -75,11 +75,21 @@ Show the Thai Expired state on the original ticket and let the customer explicit
 
 **Blocked by** CQ-02, CQ-02A.
 
-Build the Thai staff dashboard. Let staff search by displayed pickup number, select a dated match, activate it after payment, start preparing, and confirm handover on a Ready row. Use a seeded Ready pickup to verify handover in this ticket. CQ-06 connects Preparing to Ready.
+Build the Thai staff dashboard with pickup activation after payment, preparation, and handover. The number lookup API accepts a displayed pickup number and returns dated matches. CQ-04A supersedes the original search-first dashboard. CQ-06 connects Preparing to Ready.
 
-- [ ] Search accepts **24**, **024**, and **#024**, returns dated matches from today and yesterday plus older active pickups, and shows an actionable empty state. Staff can tell same-number pickups apart. Waiting pickups past Bangkok midnight expire on lookup or attempted activation. Activated pickups stay active across midnight.
+- [ ] The lookup API accepts **24**, **024**, and **#024** and returns dated matches from today and yesterday plus older active pickups. Staff can tell same-number pickups apart. Waiting pickups past Bangkok midnight expire on lookup or attempted activation. Activated pickups stay active across midnight.
 - [ ] Staff can activate and advance a pickup using its UUID and the action supplied by the queue. Active rows sort oldest activation first with pickup ID breaking ties. Search results sort newest issue date first. Confirming handover removes the row from the list and leaves it readable by ID. Verify the Thai flow by keyboard and touch, including repeated activation and focus after handover.
-- [ ] Verify signed-out access, per-request staff authorization, origin enforcement, UUID/query/JSON validation, and the contracted response codes. Duplicate actions return `already_applied`. Stale or out-of-order actions return a conflict with the current row. After an uncertain write, the dashboard fetches the saved row before enabling another action. Refresh preserves the search field and focus, and session expiry clears protected data and returns to sign-in.
+- [ ] Verify signed-out access, per-request staff authorization, origin enforcement, UUID/query/JSON validation, and the contracted response codes. Duplicate actions return `already_applied`. Stale or out-of-order actions return a conflict with the current row. After an uncertain write, the dashboard fetches the saved row before enabling another action. Session expiry clears protected data and returns to sign-in.
+
+### CQ-04A · Work the full open queue from the staff dashboard
+
+**Blocked by** CQ-04 (staff access and pickup actions).
+
+Show today's waiting tickets and all active pickups when staff open the dashboard. Staff confirm payment and advance pickups directly from their dated rows.
+
+- [x] Today's waiting pickups appear in number order. Active pickups retain activation order across Bangkok midnight. Completed and expired rows stay out of the open queue.
+- [x] The Thai dashboard offers direct activation, pickup actions, and eligible LINE retries. A pickup appears in one list, and keyboard focus follows the row after activation or moves to a nearby row or heading when a row disappears.
+- [ ] Initial rendering and the refresh endpoint use the same protected queue read. Verify no-store responses, empty and failed loads, refresh and session expiry, and mobile and desktop layouts. Deploy to the linked Vercel project and smoke-test the production staff route.
 
 ### CQ-05 · Open the customer ticket from the Official Account
 
@@ -112,10 +122,10 @@ Let staff retry through the dashboard using the queue's `canRetry` value. Reuse 
 
 ### CQ-07 · Run the café demo from QR scan to handover
 
-**Blocked by** CQ-05, CQ-06A. **Requires** The deployed demo, two LINE test accounts, and a staff device.
+**Blocked by** CQ-04A, CQ-05, CQ-06A. **Requires** The deployed demo, two LINE test accounts, and a staff device.
 
 Record the walkthrough and results against the [demo acceptance checks](REQUIREMENT.md#how-to-tell-the-demo-works).
 
-- [ ] Scan the QR, add the Official Account, and use **รับคิว** on a 375 px phone in LINE. Reopen the same number before and after activation. Sign in as staff, search, activate after payment, prepare, mark Ready twice, then confirm handover. Verify that only the ticket owner receives one Thai message with the matching number on their test phone and that handover removes the row from the active queue.
+- [ ] Scan the QR, add the Official Account, and use **รับคิว** on a 375 px phone in LINE. Reopen the same number before and after activation. Sign in as staff, select the dated ticket from today's waiting queue, activate after payment, prepare, mark Ready twice, then confirm handover. Verify that only the ticket owner receives one Thai message with the matching number on their test phone and that handover removes the row from the active queue.
 - [ ] With the test adapter and controlled clock, verify Ready without a received message, timeout and retry recovery, one open pickup per account, daily reset, expiration, and an activated pickup spanning midnight.
 - [ ] Check phone landscape, portrait tablet, and desktop at 200% zoom. Confirm Thai text wraps, focus stays visible, and status changes are announced once.

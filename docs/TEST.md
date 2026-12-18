@@ -1,6 +1,6 @@
 # CupQueue MVP test handoff
 
-Use this handoff to verify each implementation ticket and sign off the café demo. This checkout contains project specifications. Runtime cases are **Pending** until the app, migrations, and test harness exist. Use the commands documented by CQ-01 once available.
+Use this handoff to verify each implementation ticket and sign off the café demo. Run the repository checks against isolated PostgreSQL databases before the live café walkthrough.
 
 Use the [implementation plan](IMPLEMENTATION.md#ticket-order-and-verification) for dependencies, the [requirements](REQUIREMENT.md#how-to-tell-the-demo-works) for demo acceptance, the [architecture](ARCHITECHTURE.md) for queue and database constraints, the [HTTP route contract](ARCHITECHTURE.md#http-routes) for request and response details, and the [UI design](UI_DESIGN.md) for Thai copy and interaction.
 
@@ -95,9 +95,21 @@ Capture the controlled timestamps and dated pickup rows.
 | CQ-04.2 | Cross Bangkok midnight and independently exercise lookup and attempted activation for stale waiting pickups. Expect expiration to persist in each case. Activation returns a conflict with the expired row. A pickup activated before midnight stays active. |
 | CQ-04.3 | Activate today's waiting pickup after simulated counter payment. Repeat and race activation, then start preparing. Expect one New row with a stable activation timestamp. A repeated action targeting the current status returns `already_applied`. Active rows sort by activatedAt, then pickupId, ascending. |
 | CQ-04.4 | Confirm handover on a seeded Ready row, then read it by UUID. Expect its removal from the active list and a readable Picked up row. Repeating handover returns `already_applied`. An out-of-order action on another row returns `409` and the current row. |
-| CQ-04.5 | Complete the Thai staff flow by keyboard and touch. Simulate an uncertain write, background refresh, and staff session expiry. The dashboard fetches the saved row before enabling another action. Refresh preserves search and focus. Activation returns focus to search, handover moves focus to the next row or queue heading, and session expiry clears queue data and returns to sign-in. |
+| CQ-04.5 | Complete the Thai staff flow by keyboard and touch. Simulate an uncertain write and staff session expiry. The dashboard fetches the saved row before enabling another action. Handover moves focus to the next row or queue heading, and session expiry clears queue data and returns to sign-in. CQ-04A covers focus and refresh in the open dashboard. |
 
-Run the applicable staff HTTP checks below. Capture dated search results, state transitions, response codes, and focus observations.
+Run the applicable staff HTTP checks below. Capture dated lookup API results, state transitions, response codes, and focus observations.
+
+### CQ-04A · Work the full open queue from the staff dashboard
+
+**Blocked by** CQ-04.
+
+| Case | Steps and expected result |
+| --- | --- |
+| CQ-04A.1 | Seed today's waiting tickets out of order, past-date waiting tickets, same-number active tickets across dates, and closed tickets. Expect today's waiting list in number order and the active list in activation order, with dates visible and closed or past-date waiting rows omitted. Cross Bangkok midnight and verify that only the waiting list rolls over. |
+| CQ-04A.2 | Sign in and confirm payment on a waiting row. It moves once to the active list and keyboard focus follows the moved row. Run preparation, Ready, retry when eligible, and handover from the dashboard. Confirm handover removes the row and places focus on the next active row or the heading. |
+| CQ-04A.3 | Open `/staff` and compare its initial rows with authenticated `GET /api/staff/pickups` without a query. Verify `Cache-Control: no-store`, row actions, no private fields, and `401` when signed out. Verify an empty array and confirm the optional number lookup still works. |
+| CQ-04A.4 | Open two staff tabs. Create a pickup and verify it appears on refresh. Interrupt refresh, then restore it. The last confirmed rows stay visible and the update control recovers. Check an initial load failure, an uncertain save, and session expiry. |
+| CQ-04A.5 | Test 375 px portrait, phone landscape, and desktop. Verify the lists reflow without horizontal scrolling, Thai text can wrap, and controls are usable with touch and keyboard. At production, verify health, signed-out access, and the signed-in staff queue on the stable URL. |
 
 ### CQ-05 · Open the customer ticket from the Official Account
 
@@ -159,7 +171,7 @@ Use otherwise-valid requests when testing each individual error. Check the [HTTP
 | `GET /api/customer/pickups/{pickupId}` | LIFF bearer token and UUID. | `200 { ticket }` for the owner, including a closed pickup. |
 | `POST /api/staff/session` | Matching origin and JSON with nonempty bounded username and password strings. | `204` with session cookie. |
 | `DELETE /api/staff/session` | Matching origin, cookie if present, and no body. | `204` and cleared cookie, including absent or expired sessions. |
-| `GET /api/staff/pickups` | Staff cookie and optional single number query. | `200 { pickups }`. Empty results return an empty array. |
+| `GET /api/staff/pickups` | Staff cookie and optional single number query. | `200 { pickups }`. Without a query, return today's waiting tickets and all active tickets. An empty queue returns an empty array. |
 | `GET /api/staff/pickups/{pickupId}` | Staff cookie and UUID. | `200 { pickup }` including a closed pickup. |
 | `PATCH /api/staff/pickups/{pickupId}` | Staff cookie, matching origin, UUID, and JSON action. | `200 { pickup, outcome }` with `applied` or `already_applied`. A saved Ready action stays successful if delivery fails. |
 | `POST /api/staff/pickups/{pickupId}/ready-notification/retry` | Staff cookie, matching origin, UUID, and no body. | `200 { pickup }` after a retry attempt, including delivery failure, or if the pickup is Ready and the notification is already accepted. |

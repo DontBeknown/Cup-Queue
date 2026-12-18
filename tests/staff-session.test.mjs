@@ -214,6 +214,18 @@ async function exercisePickupRoutes(db, cookie) {
       "invalid_request",
     );
 
+    const open = await request();
+    assert.equal(open.status, 200);
+    assert.equal(open.headers.get("cache-control"), "no-store");
+    const { pickups: openPickups } = await open.json();
+    assert.deepEqual(
+      openPickups.map((row) => row.pickupId),
+      [pickupId],
+    );
+    assert.equal(openPickups[0].issueDate, date);
+    assert.equal(openPickups[0].nextAction, "activate");
+    assert.equal("lineUserId" in openPickups[0], false);
+
     for (const number of ["24", "024", "%23024"]) {
       const response = await request(`?number=${number}`);
       assert.equal(response.status, 200);

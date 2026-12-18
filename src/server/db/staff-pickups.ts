@@ -71,10 +71,14 @@ export async function readStaffPickup(
   return row ? mapPickup(row) : null;
 }
 
-export async function listActive(db: Database) {
+export async function listOpen(db: Database, cafeDate: string) {
   const { rows } = await db.query<PickupRow>(
-    `SELECT ${PICKUP_COLUMNS} FROM pickup_number WHERE status IN ${ACTIVE_STATUSES}
-     ORDER BY activated_at, id`,
+    `SELECT ${PICKUP_COLUMNS} FROM pickup_number
+     WHERE (issue_date = $1::date AND status = 'waiting_for_activation')
+        OR status IN ${ACTIVE_STATUSES}
+     ORDER BY activated_at NULLS FIRST,
+       CASE WHEN activated_at IS NULL THEN number END, id`,
+    [cafeDate],
   );
   return rows.map(mapPickup);
 }

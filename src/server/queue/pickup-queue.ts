@@ -21,7 +21,7 @@ import {
 import {
   findDatedPickups,
   insertNotification,
-  listActive,
+  listOpen,
   readNotifications,
   readStaffPickup,
   savePickupStatus,
@@ -62,13 +62,15 @@ export function createPickupQueue({
   now = () => new Date(),
   push = pushReadyMessage,
 }: { now?: () => Date; push?: LinePush } = {}) {
-  async function toStaffRows(rows: SavedPickup[]): Promise<StaffPickup[]> {
+  async function toStaffRows(
+    rows: SavedPickup[],
+    at = now(),
+  ): Promise<StaffPickup[]> {
     if (!rows.length) return [];
     const notifications = await readNotifications(
       getDatabasePool(),
       rows.map((row) => row.pickupId),
     );
-    const at = now();
     const cafeDate = CAFE_DATE_FORMAT.format(at);
     return rows.map((row) => ({
       pickupId: row.pickupId,
@@ -151,9 +153,14 @@ export function createPickupQueue({
       return expired ?? readOwnedTicket(db, lineUserId, pickupId);
     },
 
-    async listActivePickups(staff: StaffPrincipal) {
+    async listOpenPickups(staff: StaffPrincipal) {
       await requireStaff(staff);
-      return toStaffRows(await listActive(getDatabasePool()));
+      const at = now();
+      const rows = await listOpen(
+        getDatabasePool(),
+        CAFE_DATE_FORMAT.format(at),
+      );
+      return toStaffRows(rows, at);
     },
 
     async findPickups(staff: StaffPrincipal, pickupNumber: number) {

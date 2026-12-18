@@ -7,7 +7,7 @@ export function GET(request: NextRequest) {
   return withStaff(request, async (staff) => {
     const params = [...request.nextUrl.searchParams];
     if (!params.length)
-      return staffJson({ pickups: await pickupQueue.listActivePickups(staff) });
+      return staffJson({ pickups: await pickupQueue.listOpenPickups(staff) });
     const [[key, value]] = params;
     const number = parsePickupNumber(value);
     if (params.length !== 1 || key !== "number" || number === null) {

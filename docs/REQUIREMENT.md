@@ -18,7 +18,7 @@ Customers order and pay at the café counter as usual. CupQueue gives them a pic
 ## Staff screen
 
 - Sign in with the shared café staff login. Queue details and staff controls require sign-in.
-- Find a number waiting for activation and add it to the active queue once the customer has ordered and paid at the counter. Each number can appear in the active queue only once.
+- See today's waiting numbers in issue order and activate a dated ticket once the customer has ordered and paid at the counter. Each number moves into the active queue once.
 - See each active pickup number and its status. Move it through **ออเดอร์ใหม่ → กำลังเตรียม → พร้อมรับ → รับแล้ว** (New → Preparing → Ready → Picked up).
 - Mark an order ready to send one pickup message. Repeating the action does not send another message.
 
@@ -29,7 +29,7 @@ Customers order and pay at the café counter as usual. CupQueue gives them a pic
 | LINE Official Account | Gives customers a way to open CupQueue and sends the pickup message. |
 | Customer web app inside LINE | Issues the pickup number and shows its current status. |
 | CupQueue backend | Connects each number to the customer who requested it, saves the queue status, and sends the pickup message. |
-| Staff dashboard | Lets baristas activate numbers, see the active queue, and update pickup status. |
+| Staff dashboard | Shows today's waiting numbers and all active pickups so baristas can activate numbers and update pickup status directly. |
 
 Set up the customer app and the Official Account’s Messaging API under the same LINE provider so CupQueue can match a pickup number to the correct LINE customer.
 
