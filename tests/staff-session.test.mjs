@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import test from "node:test";
 import { setTimeout } from "node:timers/promises";
@@ -125,7 +125,152 @@ async function expectStaffPage(cookie, isSignedIn) {
   assert.equal(html.includes("จัดการคิว"), isSignedIn);
 }
 
-test("staff session contract against PostgreSQL and two app instances", async (t) => {
+async function exercisePickupRoutes(db, cookie) {
+  const base = "/api/staff/pickups";
+  async function request(
+    path = "",
+    {
+      method = "GET",
+      session = cookie,
+      origin = APP_ORIGIN,
+      body,
+      mediaType = "application/json",
+    } = {},
+  ) {
+    const headers = new Headers();
+    if (session) headers.set("Cookie", session);
+    if (origin) headers.set("Origin", origin);
+    if (body !== undefined) headers.set("Content-Type", mediaType);
+    const response = await fetch(url(FIRST_PORT, base + path), {
+      method,
+      headers,
+      body,
+    });
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    return response;
+  }
+
+  const pickupId = randomUUID();
+  const path = `/${pickupId}`;
+  const retryPath = `${path}/ready-notification/retry`;
+  const {
+    rows: [{ date }],
+  } = await db.query(
+    "SELECT to_char(now() AT TIME ZONE 'Asia/Bangkok', 'YYYY-MM-DD') AS date",
+  );
+  await db.query(
+    "INSERT INTO daily_pickup_counter (issue_date, last_number) VALUES ($1, 24) ON CONFLICT (issue_date) DO NOTHING",
+    [date],
+  );
+  await db.query(
+    `INSERT INTO pickup_number (id, issue_date, number, status, line_user_id, issued_at)
+    VALUES ($1, $2, 24, 'waiting_for_activation', $3, now())`,
+    [pickupId, date, pickupId],
+  );
+  try {
+    await expectError(
+      await request("", { session: null }),
+      401,
+      "unauthenticated",
+    );
+    await expectError(await request("/bad-id"), 400, "invalid_request");
+    await expectError(
+      await request("?number=024&number=24"),
+      400,
+      "invalid_request",
+    );
+    await expectError(
+      await request("?number=2147483648"),
+      400,
+      "invalid_request",
+    );
+    await expectError(
+      await request(path, { method: "PATCH", origin: null }),
+      403,
+      "origin_not_allowed",
+    );
+    await expectError(
+      await request(retryPath, { method: "POST", origin: null }),
+      403,
+      "origin_not_allowed",
+    );
+    await expectError(
+      await request(path, {
+        method: "PATCH",
+        body: "{}",
+        mediaType: "text/plain",
+      }),
+      415,
+      "unsupported_media_type",
+    );
+    await expectError(
+      await request(path, { method: "PATCH", body: "{" }),
+      400,
+      "invalid_request",
+    );
+    await expectError(
+      await request(retryPath, { method: "POST", body: "{}" }),
+      400,
+      "invalid_request",
+    );
+
+    for (const number of ["24", "024", "%23024"]) {
+      const response = await request(`?number=${number}`);
+      assert.equal(response.status, 200);
+      const { pickups } = await response.json();
+      assert.deepEqual(
+        pickups.map((row) => row.pickupId),
+        [pickupId],
+      );
+      assert.equal(pickups[0].issueDate, date);
+      assert.equal(pickups[0].nextAction, "activate");
+      assert.equal("lineUserId" in pickups[0], false);
+    }
+    const act = (action) =>
+      request(path, { method: "PATCH", body: JSON.stringify({ action }) });
+    const conflict = await act("confirm_pickup");
+    assert.equal(conflict.status, 409);
+    assert.equal((await conflict.json()).error.code, "transition_conflict");
+    for (const outcome of ["applied", "already_applied"]) {
+      const response = await act("activate");
+      assert.equal(response.status, 200);
+      assert.equal((await response.json()).outcome, outcome);
+    }
+    await db.query("UPDATE pickup_number SET status = 'ready' WHERE id = $1", [
+      pickupId,
+    ]);
+    const missing = await request(retryPath, { method: "POST" });
+    assert.equal(missing.status, 409);
+    assert.equal((await missing.json()).error.code, "notification_unavailable");
+    await db.query(
+      `INSERT INTO ready_notification (pickup_id, recipient_line_user_id, message, retry_key, status, created_at)
+      VALUES ($1::uuid, ($1::uuid)::text, 'fixture', $2, 'accepted', now())`,
+      [pickupId, randomUUID()],
+    );
+    const accepted = await request(retryPath, { method: "POST" });
+    assert.equal(accepted.status, 200);
+    assert.deepEqual((await accepted.json()).pickup.notification, {
+      state: "accepted",
+      canRetry: false,
+    });
+    assert.equal((await act("confirm_pickup")).status, 200);
+    assert.equal(
+      (await (await request(path)).json()).pickup.status,
+      "picked_up",
+    );
+    assert.deepEqual((await (await request()).json()).pickups, []);
+    const handedOver = await request(retryPath, { method: "POST" });
+    assert.equal(handedOver.status, 409);
+    assert.equal((await handedOver.json()).error.code, "pickup_not_ready");
+  } finally {
+    await db.query("DELETE FROM ready_notification WHERE pickup_id = $1", [
+      pickupId,
+    ]);
+    await db.query("DELETE FROM pickup_number WHERE id = $1", [pickupId]);
+  }
+}
+
+test("staff session and pickup HTTP contracts against PostgreSQL and two app instances", async (t) => {
   assert.ok(
     TEST_DATABASE_URL,
     "Set CQ02_TEST_DATABASE_URL to a migrated, isolated test database",
@@ -189,6 +334,7 @@ test("staff session contract against PostgreSQL and two app instances", async (t
   const initialPrincipal = await verifyStaff(initialToken);
   assert.ok(initialPrincipal);
   assert.equal(await isStaffAuthorized(initialPrincipal), true);
+  await exercisePickupRoutes(db, initialCookie);
 
   for (const origin of [null, "https://other.example.test"]) {
     await expectError(

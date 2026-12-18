@@ -8,11 +8,15 @@
   },
   "scripts": {
     "dev": "next dev",
+    "dev:local": "node scripts/dev-local.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
     "test": "node --conditions=react-server --test tests/line-id-token.test.mjs",
     "test:staff": "node --conditions=react-server --test tests/staff-session.test.mjs",
+    "test:customer": "node --conditions=react-server --test tests/customer-pickups.test.mjs",
+    "test:expiration": "node --conditions=react-server --test tests/pickup-expiration.test.mjs",
+    "test:queue": "node --conditions=react-server --test tests/queue-workflow.test.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:migrate": "node --env-file-if-exists=.env.local node_modules/node-pg-migrate/bin/node-pg-migrate.js up --migrations-dir \"db/migrations/*.sql\" --use-glob"

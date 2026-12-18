@@ -1,17 +1,21 @@
 # CupQueue
 
-CupQueue is the café's Thai pickup queue. See the [implementation plan](IMPLEMENTATION.md) for ticket order and acceptance checks.
+CupQueue is the café's Thai pickup queue. See the [setup and café demo guide](docs/SETUP.md) for local testing, deployment, and the Official Account setup. The [implementation plan](docs/IMPLEMENTATION.md) tracks ticket acceptance.
 
 ## Run locally
 
-Use Node.js 24 and npm. From the project directory, run:
+Use Node.js 24 and npm with Docker Desktop running. From the project directory, run:
 
 ```sh
 npm ci
-npm run dev
+npm run dev:local
 ```
 
-Open [localhost:3000](http://localhost:3000). Run the project checks with:
+`dev:local` starts a dedicated PostgreSQL container, applies migrations, and launches Next.js. Open [localhost:3000/staff](http://localhost:3000/staff) and sign in with `cafe` and `cq02-local-test`. The command uses its own database and staff credentials. After the first install, run just `npm run dev:local`.
+
+Press Ctrl+C to stop Next.js. Use `docker compose stop` to stop PostgreSQL and keep its data for the next run.
+
+To run against your own configured database, use `npm run dev`. Run the project checks with:
 
 ```sh
 npm run format:check
@@ -42,6 +46,14 @@ Set `STAFF_USERNAME` and `STAFF_PASSWORD` in `.env.local` for local development 
 The café login allows five failed attempts in a 15-minute window shared across app instances. A successful sign-in resets the counter. Once the limit is reached, sign-in is available again when the window ends. Staff sessions last eight hours.
 
 To run the staff integration tests, build the app and set `CQ02_TEST_DATABASE_URL` to a migrated, isolated test database. Run `npm run test:staff`. The tests start two local app instances on ports 3310 and 3311 and update the test database's login limit and session fixtures.
+
+## Try the customer ticket locally
+
+Run `npm run dev:local` and open [localhost:3000/customer](http://localhost:3000/customer). The ticket opens as synthetic customer A. Reopening shows the same open number, and **อัปเดตสถานะ** reads the saved ticket by ID. To enable the test verifier with a separate local database, set `CQ03_LOCAL_CUSTOMER=1` and bind `npm run dev -- --hostname 127.0.0.1` to loopback. The verifier accepts `cq03-local-a`, `cq03-local-b`, and `cq03-local-c` as local bearer credentials in development mode.
+
+Set `CQ03_TEST_DATABASE_URL` to a fresh, migrated, isolated PostgreSQL database and run `npm run test:customer`. The test starts a development instance on port 3312 and writes pickup fixtures. Stop any development instance for this checkout before running the test.
+
+To verify Bangkok midnight expiry with a controlled clock, set `CQ02A_TEST_DATABASE_URL` to a fresh, migrated, isolated PostgreSQL database and run `npm run test:expiration`. This suite runs without starting Next.js. On an expired ticket in the browser, **อัปเดตสถานะ** reads the original ticket. **รับคิวใหม่** requests a replacement.
 
 ## Deploy the café demo
 

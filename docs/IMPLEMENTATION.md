@@ -2,7 +2,11 @@
 
 Deliver one Thai pickup queue for the café. Customers get a pickup number inside LINE, order and pay at the counter, and use their ticket or Ready message to collect their order. Staff share one café sign-in. Deploy one Next.js and TypeScript app on Vercel with Neon PostgreSQL.
 
-Use [REQUIREMENT.md](REQUIREMENT.md) for product acceptance, [CONTEXT.md](CONTEXT.md) for pickup terminology, [ARCHITECHTURE.md](ARCHITECHTURE.md) for server responsibilities and persistence, its [HTTP route contract](ARCHITECHTURE.md#http-routes) for browser behavior, [UI_DESIGN.md](UI_DESIGN.md) for Thai copy and interaction, and [AGENTS.md](AGENTS.md) for implementation conventions.
+Use [REQUIREMENT.md](REQUIREMENT.md) for product acceptance, [CONTEXT.md](CONTEXT.md) for pickup terminology, [ARCHITECHTURE.md](ARCHITECHTURE.md) for server responsibilities and persistence, its [HTTP route contract](ARCHITECHTURE.md#http-routes) for browser behavior, [UI_DESIGN.md](UI_DESIGN.md) for Thai copy and interaction, and [AGENTS.md](../AGENTS.md) for implementation conventions.
+
+Follow the [setup and café demo guide](SETUP.md) for the owner-managed deployment, Official Account menu, QR, and live device checks.
+
+The repository implements the staff dashboard, customer LIFF flow, Ready message, and delivery retry from CQ-04 through CQ-06A. Local verification uses `npm run test:queue`, `npm run test:staff`, `npm run test:customer`, and `npm run test:expiration` with isolated migrated PostgreSQL databases. The deployed two-account LIFF and QR-to-handover walkthrough is pending.
 
 ## Ticket order and verification
 
@@ -25,7 +29,7 @@ Set up the Git repository and a single strict TypeScript Next.js app with the su
 
 Deploy the app at a stable Vercel HTTPS URL and connect it to the demo Neon database.
 
-- [ ] The deployed app opens from a phone. A server-side connection check confirms that the deployment can reach the configured Neon database.
+- [x] The deployed app opens from a phone. A server-side connection check confirms that the deployment can reach the configured Neon database.
 - [x] Document the deployment, migration, and server-side configuration steps so the demo can be redeployed.
 
 ### CQ-01B · Verify LINE identity and message receipt
@@ -34,8 +38,8 @@ Deploy the app at a stable Vercel HTTPS URL and connect it to the demo Neon data
 
 Check the LINE integration on the demo URL early. Configure LIFF with the `openid` scope and confirm that the LINE Login and Messaging API channels share the same provider.
 
-- [ ] The test customer opens the HTTPS endpoint in LINE. The server verifies the LIFF ID token for the configured channel and validates the verification response.
-- [ ] Send a Thai test push to the verified subject and confirm receipt on the test phone. Record the setup and result in the demo runbook.
+- [x] The test customer opens the HTTPS endpoint in LINE. The server verifies the LIFF ID token for the configured channel and validates the verification response.
+- [x] Send a Thai test push to the verified subject and confirm receipt on the test phone. Record the setup and result in the demo runbook.
 
 ### CQ-02 · Sign in to CupQueue as staff
 
@@ -43,9 +47,9 @@ Check the LINE integration on the demo URL early. Configure LIFF with the `openi
 
 Let staff enter and leave the protected staff area using the shared café login. Store sessions in PostgreSQL and use the session routes and cookie contract from the architecture.
 
-- [ ] The Thai sign-in form works by keyboard and touch. Valid credentials open the protected staff area. Rejected credentials keep the username and show the Thai error. Verify shared login throttling across app instances.
-- [ ] Sign-in replaces a presented session and stores only a fresh token's hash with an eight-hour expiry. Protected staff requests verify the session each time. Signed-out and expired sessions cannot read protected data through HTTP or direct server calls.
-- [ ] Sign-in and sign-out enforce the configured origin. Verify the cookie attributes, sign-out invalidation, idempotent sign-out with an absent or expired session, and uncached credential and protected responses.
+- [x] The Thai sign-in form works by keyboard and touch. Valid credentials open the protected staff area. Rejected credentials keep the username and show the Thai error. Verify shared login throttling across app instances.
+- [x] Sign-in replaces a presented session and stores only a fresh token's hash with an eight-hour expiry. Protected staff requests verify the session each time. Signed-out and expired sessions cannot read protected data through HTTP or direct server calls.
+- [x] Sign-in and sign-out enforce the configured origin. Verify the cookie attributes, sign-out invalidation, idempotent sign-out with an absent or expired session, and uncached credential and protected responses.
 
 ### CQ-03 · Claim, reopen, and refresh a pickup number
 
@@ -53,9 +57,9 @@ Let staff enter and leave the protected staff area using the shared café login.
 
 Build the Thai customer ticket through the claim and read routes, using a test identity verifier locally. Start the pickup schema and queue interface with server-issued customer principals, a Bangkok daily counter, and one open pickup number per verified LINE account.
 
-- [ ] A new customer sees a dated pickup number in Waiting for activation. The first claim on an empty Bangkok date issues **#001**. Reopening returns the same open ticket. The number stays in place during status refresh, and a failed refresh keeps the last confirmed ticket visible.
-- [ ] Concurrent claims for one customer return one ticket. Concurrent claims for different customers allocate distinct numbers on the same date. A committed ticket remains available after reconnecting.
-- [ ] Verify `201` with `Location` on creation, `200` on reopen, and status refresh by UUID without allocation. Missing or invalid credentials fail, another account's pickup UUID returns `404`, and protected responses use `Cache-Control: no-store`. Verify that ticket responses omit LINE identities and internal delivery data.
+- [x] A new customer sees a dated pickup number in Waiting for activation. The first claim on an empty Bangkok date issues **#001**. Reopening returns the same open ticket. The number stays in place during status refresh, and a failed refresh keeps the last confirmed ticket visible.
+- [x] Concurrent claims for one customer return one ticket. Concurrent claims for different customers allocate distinct numbers on the same date. A committed ticket remains available after reconnecting.
+- [x] Verify `201` with `Location` on creation, `200` on reopen, and status refresh by UUID without allocation. Missing or invalid credentials fail, another account's pickup UUID returns `404`, and protected responses use `Cache-Control: no-store`. Verify that ticket responses omit LINE identities and internal delivery data.
 
 ### CQ-02A · Replace an expired waiting ticket after Bangkok midnight
 
@@ -63,9 +67,9 @@ Build the Thai customer ticket through the claim and read routes, using a test i
 
 Show the Thai Expired state on the original ticket and let the customer explicitly get a new number. Apply expiration in the queue using the Bangkok date.
 
-- [ ] With a controlled clock, cross midnight without any traffic. The first applicable operation persists expiration of the waiting ticket. The ticket read still returns the expired ticket by ID. The claim route can issue a new ticket from the new day's counter.
-- [ ] Visit an expired ticket and verify the customer can tap **รับคิวใหม่**. A status refresh alone allocates nothing. An activated pickup seeded before midnight stays open on its original issue date.
-- [ ] Verify expiration during concurrent claim and read. CQ-04 covers the same boundary during staff lookup and activation.
+- [x] With a controlled clock, cross midnight without any traffic. The first applicable operation persists expiration of the waiting ticket. The ticket read still returns the expired ticket by ID. The claim route can issue a new ticket from the new day's counter.
+- [x] Visit an expired ticket and verify the customer can tap **รับคิวใหม่**. A status refresh alone allocates nothing. An activated pickup seeded before midnight stays open on its original issue date.
+- [x] Verify expiration during concurrent claim and read. CQ-04 covers the same boundary during staff lookup and activation.
 
 ### CQ-04 · Find, activate, prepare, and hand over pickups
 

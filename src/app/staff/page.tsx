@@ -3,23 +3,42 @@ import {
   STAFF_SESSION_COOKIE,
   verifyStaff,
 } from "../../server/auth/staff-session";
+import {
+  pickupQueue,
+  StaffAuthorizationError,
+} from "../../server/queue/pickup-queue";
+import { StaffDashboard } from "./staff-dashboard";
 import { StaffSignInForm, StaffSignOutButton } from "./staff-session-controls";
 import styles from "./staff.module.css";
 
 export const metadata = { title: "พนักงาน | CupQueue" };
 
-export default async function StaffPage() {
+export default async function StaffPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ expired?: string }>;
+}) {
   const token = (await cookies()).get(STAFF_SESSION_COOKIE)?.value;
   const staff = await verifyStaff(token).catch(() => {
     console.error("The staff session could not be verified.");
     return null;
   });
 
-  if (!staff) {
+  const initialPickups = staff
+    ? await pickupQueue.listActivePickups(staff).catch((error: unknown) => {
+        if (error instanceof StaffAuthorizationError) return null;
+        console.error("The staff queue could not be loaded.");
+        return [];
+      })
+    : null;
+
+  if (!initialPickups) {
+    const { expired } = await searchParams;
     return (
       <main className={styles.signIn}>
         <section className={styles.card} aria-labelledby="staff-sign-in">
           <h1 id="staff-sign-in">เข้าสู่ระบบพนักงาน</h1>
+          {(expired === "1" || staff) && <p>กรุณาเข้าสู่ระบบอีกครั้ง</p>}
           <StaffSignInForm />
         </section>
       </main>
@@ -32,6 +51,7 @@ export default async function StaffPage() {
         <h1>จัดการคิว</h1>
         <StaffSignOutButton />
       </header>
+      <StaffDashboard initialPickups={initialPickups} />
     </main>
   );
 }

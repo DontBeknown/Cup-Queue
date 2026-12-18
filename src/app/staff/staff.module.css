@@ -4,6 +4,7 @@
 
 .signIn,
 .staffArea {
+  composes: surface from "../../components/motion.module.css";
   box-sizing: border-box;
   min-height: 100dvh;
   padding: 24px 16px;
@@ -85,11 +86,12 @@
   color: #92400e;
 }
 
-.primary:active,
-.secondary:active,
-.primary:disabled,
-.secondary:disabled {
-  opacity: 0.8;
+.primary:active {
+  background: #78350f;
+}
+
+.secondary:active {
+  background: #fff3e3;
 }
 
 .form input:focus-visible,
@@ -113,6 +115,7 @@
 }
 
 .header {
+  min-height: calc(56px + 1.625em);
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
@@ -126,4 +129,276 @@
   display: grid;
   justify-items: end;
   gap: 8px;
+}
+
+.dashboard,
+.dashboardFeedback {
+  max-width: 1160px;
+  margin-inline: auto;
+}
+
+.dashboardFeedback {
+  min-height: 2.75rem;
+  padding-block: 4px 12px;
+}
+
+.dashboardFeedback p {
+  margin: 0;
+}
+
+.dashboardFeedback p[role="alert"] {
+  color: #a12222;
+}
+
+.dashboard {
+  display: grid;
+  align-items: start;
+  gap: 24px;
+}
+
+.panel {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid #e6d8c7;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.panel h2 {
+  margin: 0 0 16px;
+  font-size: 1.25rem;
+}
+
+.search label {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 500;
+}
+
+.search > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.search input {
+  box-sizing: border-box;
+  flex: 1 1 7rem;
+  min-width: 0;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid #847265;
+  border-radius: 10px;
+  color: inherit;
+  font: inherit;
+}
+
+.pickups {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pickupRow {
+  display: grid;
+  gap: 8px;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid #e6d8c7;
+  border-radius: 10px;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+
+.pickupRow[data-highlight="true"] {
+  border-color: #92400e;
+  background: #fff9f0;
+}
+
+.pickupRow p {
+  margin: 4px 0 0;
+}
+
+.pickupRow time,
+.delivery {
+  display: block;
+  color: #665749;
+  font-size: 0.875rem;
+}
+
+.delivery {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+
+.pickupNumber {
+  display: block;
+  font-size: 1.75rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+.pickupStatus {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: #fff9f0;
+  font-weight: 600;
+}
+
+.pickupStatus[data-status="waiting_for_activation"] {
+  color: #78500c;
+  background: #fef3c7;
+}
+
+.pickupStatus[data-status="ready"] {
+  color: #15543a;
+  background: #ddf5e6;
+}
+
+.primary[aria-disabled="true"],
+.secondary[aria-disabled="true"] {
+  cursor: default;
+}
+
+.search input:focus-visible,
+.pickupRow:focus,
+.panel h2:focus {
+  outline: 3px solid #2158a6;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px white;
+}
+
+@media (min-width: 768px) {
+  .panel:last-child .pickupRow {
+    grid-template-columns:
+      minmax(6rem, 1fr) minmax(6rem, 1fr) minmax(0, 1.5fr)
+      12rem;
+  }
+
+  .panel:last-child .pickupRow > button {
+    grid-column: 4;
+    justify-self: end;
+    max-width: 100%;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dashboard {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+}
+
+.headingPlaceholder,
+.rowPlaceholder {
+  composes: skeleton from "../../components/motion.module.css";
+}
+.headingPlaceholder {
+  width: 45%;
+  height: 2rem;
+}
+.rowPlaceholder {
+  margin-top: 16px;
+  height: 5.5rem;
+  border-radius: 10px;
+}
+.queueHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.queueHeader h2 {
+  margin: 0;
+}
+
+.refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #665749;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.refresh[aria-hidden="true"] {
+  visibility: hidden;
+}
+
+.refresh::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border: 2px solid #92400e;
+  border-right-color: transparent;
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .refresh[aria-hidden="false"] {
+    animation: appear 150ms 200ms backwards;
+  }
+  .refresh[aria-hidden="false"]::before {
+    animation: spin 800ms linear infinite;
+  }
+  .pickupStatus {
+    animation: tint 150ms ease-out;
+  }
+  .pickupRow {
+    animation: arrive 320ms cubic-bezier(0.16, 1, 0.3, 1);
+    transition:
+      background-color 150ms,
+      border-color 150ms;
+  }
+  .pickupRow[data-initial="true"] {
+    animation: none;
+  }
+  .panel:first-child .pickupRow {
+    animation-name: found;
+  }
+  .pickupRow[data-highlight="true"] {
+    animation:
+      arrive 320ms cubic-bezier(0.16, 1, 0.3, 1),
+      highlight 650ms ease-out;
+  }
+  .pickupRow[data-initial="true"][data-highlight="true"] {
+    animation: highlight 650ms ease-out;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes arrive {
+  from {
+    transform: translateX(-12px);
+    background-color: #fef3c7;
+  }
+}
+@keyframes found {
+  from {
+    transform: translateY(-10px);
+    background-color: #fef3c7;
+  }
+}
+@keyframes tint {
+  from {
+    background-color: transparent;
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes highlight {
+  from {
+    background-color: #fef3c7;
+  }
 }

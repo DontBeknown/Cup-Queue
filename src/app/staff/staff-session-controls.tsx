@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { BusyLabel } from "../../components/busy-label";
 import styles from "./staff.module.css";
 
 export function StaffSignInForm() {
@@ -66,8 +67,14 @@ export function StaffSignInForm() {
         autoComplete="current-password"
         required
       />
-      <button className={styles.primary} disabled={isSubmitting}>
-        {isSubmitting ? "กำลังเข้าสู่ระบบ…" : "เข้าสู่ระบบ"}
+      <button
+        className={styles.primary}
+        disabled={isSubmitting}
+        aria-busy={isSubmitting}
+      >
+        <BusyLabel busy={isSubmitting} pending="กำลังเข้าสู่ระบบ…">
+          เข้าสู่ระบบ
+        </BusyLabel>
       </button>
       <p className={styles.feedback} role="alert">
         {error}
@@ -103,8 +110,11 @@ export function StaffSignOutButton() {
         className={styles.secondary}
         onClick={signOut}
         disabled={isSubmitting}
+        aria-busy={isSubmitting}
       >
-        {isSubmitting ? "กำลังออกจากระบบ…" : "ออกจากระบบ"}
+        <BusyLabel busy={isSubmitting} pending="กำลังออกจากระบบ…">
+          ออกจากระบบ
+        </BusyLabel>
       </button>
       <p className={styles.feedback} role="alert">
         {error}
