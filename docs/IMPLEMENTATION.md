@@ -89,7 +89,9 @@ Show today's waiting tickets and all active pickups when staff open the dashboar
 
 - [x] Today's waiting pickups appear in number order. Active pickups retain activation order across Bangkok midnight. Completed and expired rows stay out of the open queue.
 - [x] The Thai dashboard offers direct activation, pickup actions, and eligible LINE retries. A pickup appears in one list, and keyboard focus follows the row after activation or moves to a nearby row or heading when a row disappears.
-- [ ] Initial rendering and the refresh endpoint use the same protected queue read. Verify no-store responses, empty and failed loads, refresh and session expiry, and mobile and desktop layouts. Deploy to the linked Vercel project and smoke-test the production staff route.
+- [x] Initial rendering and the refresh endpoint use the same protected queue read. Local checks cover no-store responses, refresh recovery, session expiry, and mobile and desktop layouts.
+- [x] Deploy to the linked Vercel project and check public health, staff sign-in, and signed-out queue protection.
+- [ ] On the café device, sign in to the live dashboard and complete the signed-in production walkthrough.
 
 ### CQ-05 · Open the customer ticket from the Official Account
 

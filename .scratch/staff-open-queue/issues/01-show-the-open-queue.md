@@ -4,9 +4,10 @@
 
 **Blocked by:** CQ-04 (staff access and pickup actions).
 
-**Status:** Implemented locally. Production smoke pending.
+**Status:** Deployed. Signed-in production walkthrough pending.
 
 - [x] Confirm a waiting ticket after payment and advance it through handover directly from the dashboard.
 - [x] Keep older active tickets visible across Bangkok midnight. Display today's waiting tickets by number and active pickups by activation order.
 - [x] Verify the protected queue read, refresh, session expiry, and responsive layout with local fixtures.
-- [ ] Deploy to the linked Vercel project and verify the live staff route.
+- [x] Deploy to the linked Vercel project and verify the public staff and queue endpoints.
+- [ ] Sign in and verify the live queue on the café device.

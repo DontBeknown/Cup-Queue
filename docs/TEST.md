@@ -111,6 +111,10 @@ Run the applicable staff HTTP checks below. Capture dated lookup API results, st
 | CQ-04A.4 | Open two staff tabs. Create a pickup and verify it appears on refresh. Interrupt refresh, then restore it. The last confirmed rows stay visible and the update control recovers. Check an initial load failure, an uncertain save, and session expiry. |
 | CQ-04A.5 | Test 375 px portrait, phone landscape, and desktop. Verify the lists reflow without horizontal scrolling, Thai text can wrap, and controls are usable with touch and keyboard. At production, verify health, signed-out access, and the signed-in staff queue on the stable URL. |
 
+**Release verification (18 December 2026, build `5a6cbdf`).** The local production build, lint, formatter, and LINE identity, staff HTTP, customer HTTP, queue, and expiration suites passed against isolated fixtures. Edge passed the dated queue and keyboard activation and handover checks, refresh recovery, and session expiry. Viewports checked were 375 × 812, 812 × 375, 1366 × 900, and 683 × 900 CSS pixels.
+
+On the [live Vercel release](https://vercel.com/enezor/cup-queue/4LcPUq3r3hkhe2LkbfDpXoZDXoKs), `/api/health` and the staff sign-in page returned `200`. A signed-out request to the queue API returned `401` with `Cache-Control: no-store`. Signed-in production verification and the real LINE QR-to-handover walkthrough are pending on the café device.
+
 ### CQ-05 · Open the customer ticket from the Official Account
 
 **Blocked by** CQ-01B and CQ-03.
