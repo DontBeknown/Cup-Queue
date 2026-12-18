@@ -19,8 +19,8 @@ The LINE chat is the entry point for claiming a number and receiving pickup mess
     <th>Customer web ticket</th>
   </tr>
   <tr>
-    <td><img src="docs/Mobile.jpg" width="270" alt="Cup Queue test LINE chat showing ready-for-pickup messages and the Get a queue number menu"></td>
-    <td><img src="docs/customer-ticket.png" width="270" alt="CupQueue customer web ticket showing pickup number 001 and waiting for staff confirmation"></td>
+    <td><img src="docs/image/Mobile.jpg" width="270" alt="Cup Queue test LINE chat showing ready-for-pickup messages and the Get a queue number menu"></td>
+    <td><img src="docs/image/customer-ticket.png" width="270" alt="CupQueue customer web ticket showing pickup number 001 and waiting for staff confirmation"></td>
   </tr>
 </table>
 
@@ -28,7 +28,7 @@ The LINE chat is the entry point for claiming a number and receiving pickup mess
 
 The signed-in dashboard shows today's tickets awaiting confirmation alongside active orders. Staff can search by pickup number, confirm payment, advance an order, and retry a ready notification when the dashboard offers that action.
 
-![CupQueue staff dashboard showing today's waiting tickets and an active order being prepared](docs/staff-dashboard.png)
+![CupQueue staff dashboard showing today's waiting tickets and an active order being prepared](docs/image/staff-dashboard.png)
 
 The two web screenshots use synthetic local tickets. The LINE chat image comes from the café's test Official Account.
 
