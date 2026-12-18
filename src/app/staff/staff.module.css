@@ -11,7 +11,7 @@
   background: #fff9f0;
   color: #34251d;
   font:
-    400 1rem / 1.625 "Noto Sans Thai",
+    400 1rem / 1.625 "Noto Sans Thai Variable",
     "Leelawadee UI",
     system-ui,
     sans-serif;
@@ -52,6 +52,7 @@
 }
 
 .form input,
+.search input,
 .primary,
 .secondary {
   box-sizing: border-box;
@@ -63,11 +64,15 @@
   font: inherit;
 }
 
-.form input {
+.form input,
+.search input {
   width: 100%;
-  margin-bottom: 8px;
   border-color: #847265;
   color: inherit;
+}
+
+.form input {
+  margin-bottom: 8px;
 }
 
 .primary,
@@ -95,6 +100,7 @@
 }
 
 .form input:focus-visible,
+.search input:focus-visible,
 .primary:focus-visible,
 .secondary:focus-visible {
   outline: 3px solid #2158a6;
@@ -138,12 +144,41 @@
 }
 
 .dashboardFeedback {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-block: 8px 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px 12px;
+  margin-block: 8px 12px;
+}
+
+.search {
+  display: grid;
+  gap: 4px;
+  max-width: 20rem;
+}
+
+.search label {
+  font-weight: 500;
+}
+
+.search input::placeholder {
+  color: #665749;
+  opacity: 1;
+}
+
+.queueMessages {
+  grid-column: 1 / -1;
+  min-height: 1.625em;
+}
+
+@media (max-width: 23rem) {
+  .dashboardFeedback {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dashboardFeedback > button {
+    justify-self: start;
+  }
 }
 
 .dashboardFeedback p {
@@ -277,20 +312,40 @@
   outline-offset: 2px;
 }
 
-@container queue-panel (inline-size >= 26rem) {
+@container queue-panel (inline-size >= 22rem) {
   .pickupRow {
-    grid-template-columns: minmax(6rem, 1fr) minmax(0, 1.5fr);
+    grid-template-columns: minmax(5rem, 1fr) minmax(0, 1.6fr);
     gap: 8px 16px;
   }
 
-  .pickupRow > button,
+  .pickupRow > :first-child {
+    align-self: start;
+    grid-row: span 2;
+  }
+
   .delivery {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    padding-top: 8px;
+    border-top: 1px solid #e6d8c7;
+  }
+
+  .pickupRow > :nth-child(2),
+  .pickupRow > button {
     grid-column: 2;
-    justify-self: stretch;
+    justify-self: end;
+  }
+
+  .pickupRow > :nth-child(2) {
+    grid-row: 1;
   }
 
   .pickupRow > button {
-    justify-self: start;
+    grid-row: 2;
   }
 }
 

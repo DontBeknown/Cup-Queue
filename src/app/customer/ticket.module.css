@@ -12,7 +12,7 @@
   background: #fff9f0;
   color: #34251d;
   font:
-    400 1rem / 1.625 "Noto Sans Thai",
+    400 1rem / 1.625 "Noto Sans Thai Variable",
     "Leelawadee UI",
     system-ui,
     sans-serif;
@@ -25,6 +25,24 @@
   border-radius: 16px;
   background: #fff;
   text-align: center;
+}
+
+.openError {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 24px;
+}
+
+.openError h1 {
+  margin: 0;
+  color: #a12222;
+  font-size: 1.5rem;
+  line-height: 1.5;
+}
+
+.openError h1 + p {
+  margin: 4px 0 0;
 }
 
 .numberArea {
@@ -134,7 +152,7 @@
   gap: 8px;
 }
 
-.feedback button {
+.ticketButton {
   min-height: 48px;
   padding: 8px 16px;
   border: 1px solid #92400e;
@@ -146,24 +164,24 @@
   cursor: pointer;
 }
 
-.feedback button:active {
+.ticketButton:active {
   background: #fff9f0;
 }
 
-.feedback .primary {
+.ticketButton.primary {
   background: #92400e;
   color: #fff;
 }
 
-.feedback .primary:active {
+.ticketButton.primary:active {
   background: #78350f;
 }
 
-.feedback button[aria-disabled="true"] {
+.ticketButton[aria-disabled="true"] {
   cursor: wait;
 }
 
-.feedback button:focus-visible {
+.ticketButton:focus-visible {
   outline: 3px solid #2158a6;
   outline-offset: 2px;
 }
@@ -199,7 +217,7 @@
   margin-inline-end: 0.25em;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .feedback button:active:not([aria-disabled="true"]) {
+  .ticketButton:active:not([aria-disabled="true"]) {
     transform: scale(0.97);
   }
   .number {

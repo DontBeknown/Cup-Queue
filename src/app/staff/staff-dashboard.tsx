@@ -10,6 +10,7 @@ import {
 import {
   formatPickupNumber,
   isStaffPickup,
+  parsePickupNumber,
   type NotificationState,
   type PickupAction,
   type StaffPickup,
@@ -46,6 +47,7 @@ const THAI_DATE = new Intl.DateTimeFormat("th-TH", {
   timeZone: "Asia/Bangkok",
 });
 const REFRESH_INTERVAL_MS = 10_000;
+const READY_CHECK_INTERVAL_MS = 500;
 const REQUEST_TIMEOUT_MS = 12_000;
 
 type StaffOperation = PickupAction | "retry";
@@ -106,6 +108,7 @@ export function StaffDashboard({
   const focusAfterSave = useRef<{ pickupId?: string; headingId: string }>(null);
   const refreshInFlight = useRef(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [numberQuery, setNumberQuery] = useState("");
   const writes = useRef(new Set<string>());
   const needsRecovery = useRef(new Set<string>());
   const handedOver = useRef(new Set<string>());
@@ -118,7 +121,12 @@ export function StaffDashboard({
     const response = await fetch(url, {
       ...options,
       cache: "no-store",
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      signal: options?.signal
+        ? AbortSignal.any([
+            options.signal,
+            AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+          ])
+        : AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     if (response.status === 401 && !isSignedOut.current) {
       isSignedOut.current = true;
@@ -265,8 +273,47 @@ export function StaffDashboard({
     setActionError("");
     setNotice("");
     const number = formatPickupNumber(row.pickupNumber);
+    const url = `${PICKUPS_URL}/${pickupId}`;
+    const readyCheck = new AbortController();
+    let readyCheckTimer: number | undefined;
+    let isReadyConfirmed = false;
+
+    async function checkReady() {
+      if (readyCheck.signal.aborted || isSignedOut.current) return;
+      try {
+        const response = await request(url, { signal: readyCheck.signal });
+        if (response.ok) {
+          const saved = readPickup(await response.json(), pickupId);
+          if (readyCheck.signal.aborted || isSignedOut.current) return;
+          if (saved.status === "ready" || saved.status === "picked_up") {
+            isReadyConfirmed = true;
+            showSaved(saved);
+            if (saved.status === "ready" && !handedOver.current.has(pickupId)) {
+              setNotice(`คิว ${number} พร้อมรับแล้ว`);
+            }
+            return;
+          }
+        }
+      } catch {
+        // The update request still owns error reporting and recovery.
+      }
+      if (!readyCheck.signal.aborted && !isSignedOut.current) {
+        readyCheckTimer = window.setTimeout(
+          checkReady,
+          READY_CHECK_INTERVAL_MS,
+        );
+      }
+    }
+
+    function stopReadyCheck() {
+      window.clearTimeout(readyCheckTimer);
+      readyCheck.abort();
+    }
+
+    if (operation === "mark_ready") {
+      readyCheckTimer = window.setTimeout(checkReady, READY_CHECK_INTERVAL_MS);
+    }
     try {
-      const url = `${PICKUPS_URL}/${pickupId}`;
       const response =
         operation === "retry"
           ? await request(`${url}/ready-notification/retry`, { method: "POST" })
@@ -275,6 +322,7 @@ export function StaffDashboard({
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ action: operation }),
             });
+      stopReadyCheck();
       if (isSignedOut.current) return;
       if (!response.ok && response.status !== 409)
         throw new Error("Pickup action uncertain");
@@ -287,11 +335,19 @@ export function StaffDashboard({
         setNotice(`เพิ่มคิว ${number} แล้ว`);
       } else if (operation === "confirm_pickup") {
         announceHandover(saved);
-      } else if (operation === "mark_ready") {
+      } else if (
+        operation === "mark_ready" &&
+        !isReadyConfirmed &&
+        saved.status === "ready" &&
+        !handedOver.current.has(pickupId)
+      ) {
         setNotice(`คิว ${number} พร้อมรับแล้ว`);
       }
     } catch {
-      if (!isSignedOut.current) {
+      stopReadyCheck();
+      if (isReadyConfirmed) {
+        void refresh();
+      } else if (!isSignedOut.current) {
         setActionError("ยังยืนยันสถานะไม่ได้");
         await recover(row, operation);
       }
@@ -309,6 +365,9 @@ export function StaffDashboard({
     const isSaving = pending.has(`${pickupId}:${nextAction}`);
     const isRecovering = pending.has(pickupId + ":recover");
     const isRetrying = pending.has(`${pickupId}:retry`);
+    const isMarkingReady = pending.has(`${pickupId}:mark_ready`);
+    const isSending =
+      isRetrying || (isMarkingReady && notification?.state === "pending");
 
     return (
       <li
@@ -333,11 +392,11 @@ export function StaffDashboard({
         {(notification || isRetrying) && (
           <div className={styles.delivery}>
             <span>
-              {isRetrying
+              {isSending
                 ? "กำลังส่ง…"
                 : notification && NOTIFICATION_LABELS[notification.state]}
             </span>
-            {(notification?.canRetry || isRetrying) && (
+            {((notification?.canRetry && !isMarkingReady) || isRetrying) && (
               <button
                 type="button"
                 className={styles.secondary}
@@ -368,6 +427,7 @@ export function StaffDashboard({
           </button>
         ) : nextAction ? (
           <button
+            key={nextAction}
             type="button"
             className={styles.primary}
             aria-disabled={isSaving}
@@ -386,18 +446,27 @@ export function StaffDashboard({
     );
   }
 
-  const waiting = pickups.filter(isWaiting);
-  const active = pickups.filter((row) => !isWaiting(row));
+  const hasNumberQuery = numberQuery.trim() !== "";
+  const searchedNumber = parsePickupNumber(numberQuery);
+  const visiblePickups = hasNumberQuery
+    ? pickups.filter((row) => row.pickupNumber === searchedNumber)
+    : pickups;
+  const waiting = visiblePickups.filter(isWaiting);
+  const active = visiblePickups.filter((row) => !isWaiting(row));
 
   return (
     <>
       <div className={styles.dashboardFeedback}>
-        <div>
-          <p role="status">{notice}</p>
-          <p role="alert">
-            {actionError ||
-              (queueRefreshError ? "อัปเดตคิวไม่ได้ กรุณาลองอีกครั้ง" : "")}
-          </p>
+        <div className={styles.search}>
+          <label htmlFor="pickup-number-search">ค้นหาหมายเลขคิว</label>
+          <input
+            id="pickup-number-search"
+            type="search"
+            inputMode="numeric"
+            placeholder="#024"
+            value={numberQuery}
+            onChange={(event) => setNumberQuery(event.target.value)}
+          />
         </div>
         <button
           type="button"
@@ -410,6 +479,13 @@ export function StaffDashboard({
             อัปเดตคิว
           </BusyLabel>
         </button>
+        <div className={styles.queueMessages}>
+          <p role="status">{notice}</p>
+          <p role="alert">
+            {actionError ||
+              (queueRefreshError ? "อัปเดตคิวไม่ได้ กรุณาลองอีกครั้ง" : "")}
+          </p>
+        </div>
       </div>
       <div className={styles.dashboard}>
         <section className={styles.panel} aria-labelledby="waiting-heading">
@@ -423,7 +499,9 @@ export function StaffDashboard({
           {waiting.length > 0 ? (
             <ul className={styles.pickups}>{waiting.map(renderRow)}</ul>
           ) : hasLoadedQueue ? (
-            <p className={styles.empty}>ยังไม่มีคิวรอยืนยัน</p>
+            <p className={styles.empty}>
+              {hasNumberQuery ? "ไม่พบคิวรอยืนยันที่ตรงกัน" : "ยังไม่มีคิวรอยืนยัน"}
+            </p>
           ) : null}
         </section>
         <section className={styles.panel} aria-labelledby="active-heading">
@@ -436,7 +514,9 @@ export function StaffDashboard({
           {active.length > 0 ? (
             <ul className={styles.pickups}>{active.map(renderRow)}</ul>
           ) : hasLoadedQueue ? (
-            <p className={styles.empty}>ยังไม่มีออเดอร์ในคิว</p>
+            <p className={styles.empty}>
+              {hasNumberQuery ? "ไม่พบออเดอร์ที่ตรงกัน" : "ยังไม่มีออเดอร์ในคิว"}
+            </p>
           ) : null}
         </section>
       </div>

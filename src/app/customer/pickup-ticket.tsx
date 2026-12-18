@@ -136,23 +136,55 @@ export function PickupTicket({
     };
   }, [loadTicket, token]);
 
-  const number = ticket
-    ? `#${String(ticket.pickupNumber).padStart(3, "0")}`
-    : null;
-  const status = ticket ? TICKET_COPY[ticket.status] : null;
-  const isExpired = ticket?.status === "expired";
-  const isClosed = isExpired || ticket?.status === "picked_up";
-  const isUpdating = isLoading && (!isClosed || pendingAction !== "claim");
   const hasIdentityError = error === "identity" || (!token && !isInitializing);
   const hasProblem = Boolean(hasIdentityError || error);
-  const failureMessage =
-    error === "claim"
-      ? isClosed
-        ? "รับคิวใหม่ไม่ได้"
-        : "เปิดคิวไม่ได้"
-      : "อัปเดตสถานะไม่ได้";
 
-  if (!ticket && !hasProblem) return <TicketLoading />;
+  function retryOrRefresh() {
+    if (isLoading) return;
+    if (token && !hasIdentityError) {
+      void loadTicket(ticket ? "refresh" : "claim");
+    } else {
+      setPendingAction("reload");
+      window.location.reload();
+    }
+  }
+
+  if (!ticket) {
+    if (!hasProblem) return <TicketLoading />;
+
+    return (
+      <main className={styles.page}>
+        <article className={`${styles.ticket} ${styles.openError}`}>
+          <p className={styles.brand}>CupQueue</p>
+          <div role="alert">
+            <h1>{hasIdentityError ? "ยืนยันบัญชี LINE ไม่สำเร็จ" : "เปิดคิวไม่ได้"}</h1>
+            <p>
+              {hasIdentityError
+                ? "เปิดจากปุ่มรับคิวในแชตร้าน"
+                : "ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"}
+            </p>
+          </div>
+          <button
+            type="button"
+            className={`${styles.ticketButton} ${styles.primary}`}
+            aria-disabled={isLoading}
+            aria-busy={isLoading}
+            onClick={retryOrRefresh}
+          >
+            <BusyLabel busy={isLoading} pending="กำลังตรวจสอบคิว…">
+              ลองอีกครั้ง
+            </BusyLabel>
+          </button>
+        </article>
+      </main>
+    );
+  }
+
+  const number = `#${String(ticket.pickupNumber).padStart(3, "0")}`;
+  const status = TICKET_COPY[ticket.status];
+  const isClosed = ticket.status === "expired" || ticket.status === "picked_up";
+  const isUpdating = isLoading && pendingAction !== "claim";
+  const failureMessage = error === "claim" ? "รับคิวใหม่ไม่ได้" : "อัปเดตสถานะไม่ได้";
 
   return (
     <main className={styles.page}>
@@ -164,51 +196,45 @@ export function PickupTicket({
         <header className={styles.numberArea}>
           <p className={styles.brand}>CupQueue</p>
           <h1 id="ticket-title">หมายเลขคิวของคุณ</h1>
-          {ticket && number && (
-            <>
-              <p
-                key={ticket.pickupId}
-                className={styles.number}
-                data-long={number.length > 6}
-              >
-                {number}
-              </p>
-              <time dateTime={ticket.issueDate}>
-                {THAI_DATE_FORMAT.format(new Date(ticket.issueDate))}
-              </time>
-            </>
-          )}
+          <p
+            key={ticket.pickupId}
+            className={styles.number}
+            data-long={number.length > 6}
+          >
+            {number}
+          </p>
+          <time dateTime={ticket.issueDate}>
+            {THAI_DATE_FORMAT.format(new Date(ticket.issueDate))}
+          </time>
         </header>
         <div
           className={styles.status}
-          data-status={ticket?.status}
+          data-status={ticket.status}
           role="status"
         >
-          {status && (
-            <div key={ticket?.status} className={styles.statusCopy}>
-              <h2 id="ticket-status">
-                {ticket?.status === "ready" && (
-                  <svg
-                    className={styles.check}
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="m4 12 5 5 11-11"
-                      pathLength="1"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="3"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                )}
-                {status[0]}
-              </h2>
-              <p>{status[1]}</p>
-            </div>
-          )}
+          <div key={ticket.status} className={styles.statusCopy}>
+            <h2 id="ticket-status">
+              {ticket.status === "ready" && (
+                <svg
+                  className={styles.check}
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="m4 12 5 5 11-11"
+                    pathLength="1"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              )}
+              {status[0]}
+            </h2>
+            <p>{status[1]}</p>
+          </div>
         </div>
         <div className={styles.feedback}>
           <div className={styles.message} role="alert">
@@ -226,7 +252,7 @@ export function PickupTicket({
             {isClosed && !hasIdentityError && (
               <button
                 type="button"
-                className={styles.primary}
+                className={`${styles.ticketButton} ${styles.primary}`}
                 aria-disabled={isLoading}
                 aria-busy={pendingAction === "claim"}
                 onClick={() => void loadTicket("claim")}
@@ -236,28 +262,19 @@ export function PickupTicket({
                 </BusyLabel>
               </button>
             )}
-            {(ticket || hasProblem) && (
-              <button
-                type="button"
-                aria-disabled={isLoading}
-                aria-busy={isUpdating}
-                onClick={() => {
-                  if (isLoading) return;
-                  if (token && !hasIdentityError)
-                    void loadTicket(ticket ? "refresh" : "claim");
-                  else {
-                    setPendingAction("reload");
-                    window.location.reload();
-                  }
-                }}
-              >
-                <BusyLabel busy={isUpdating} pending="กำลังอัปเดต…">
-                  {hasProblem && (!isClosed || hasIdentityError)
-                    ? "ลองอีกครั้ง"
-                    : "อัปเดตสถานะ"}
-                </BusyLabel>
-              </button>
-            )}
+            <button
+              type="button"
+              className={styles.ticketButton}
+              aria-disabled={isLoading}
+              aria-busy={isUpdating}
+              onClick={retryOrRefresh}
+            >
+              <BusyLabel busy={isUpdating} pending="กำลังอัปเดต…">
+                {hasProblem && (!isClosed || hasIdentityError)
+                  ? "ลองอีกครั้ง"
+                  : "อัปเดตสถานะ"}
+              </BusyLabel>
+            </button>
           </div>
         </div>
       </article>

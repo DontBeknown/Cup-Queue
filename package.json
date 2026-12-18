@@ -22,6 +22,7 @@
     "db:migrate": "node --env-file-if-exists=.env.local node_modules/node-pg-migrate/bin/node-pg-migrate.js up --migrations-dir \"db/migrations/*.sql\" --use-glob"
   },
   "dependencies": {
+    "@fontsource-variable/noto-sans-thai": "^5.3.1",
     "@line/liff": "^2.32.1",
     "next": "16.5.2",
     "pg": "^8.0.0",
