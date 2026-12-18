@@ -8,6 +8,17 @@ Follow the [setup and café demo guide](SETUP.md) for the owner-managed deployme
 
 The repository implements the staff dashboard, customer LIFF flow, Ready message, and delivery retry from CQ-04 through CQ-06A. Local verification uses `npm run test:queue`, `npm run test:staff`, `npm run test:customer`, and `npm run test:expiration` with isolated migrated PostgreSQL databases. The deployed two-account LIFF and QR-to-handover walkthrough is pending.
 
+## Delivery phases and acceptance
+
+| Phase | Deliverable | How to verify it | Prerequisites and owner decisions |
+| --- | --- | --- | --- |
+| 1. Set up the app and check LINE (CQ-01, CQ-01A, CQ-01B) | The app runs locally and over HTTPS, connects to PostgreSQL, and can send a LINE test message. | Open the demo on a phone, check `/api/health`, and confirm the phone receives the test message. | The demo checks passed. **Ask the owner** to confirm the account administrators and live-use budget in the [technical requirements](ARCHITECHTURE.md#technology-choices). |
+| 2. Open tickets and sign staff in (CQ-02, CQ-03, CQ-02A, CQ-05) | Customers get their own dated tickets, staff can sign in, and waiting tickets expire at Bangkok midnight (PR-01 through PR-03). | Check reopening, cross-account access, sessions, and midnight expiration. Verify LIFF on phones with two real LINE accounts. | The live check needs two LINE test accounts and the café's **Get a queue number** menu item. |
+| 3. Work the queue and send Ready notifications (CQ-04, CQ-04A, CQ-06, CQ-06A) | Staff can activate, prepare, notify, retry, and hand over pickups (PR-04 through PR-07). | Check dated rows, duplicate actions, failed sends, and handover during a retry. Verify the signed-in production dashboard on the café device. | The signed-in production check needs the café's device and staff credentials. |
+| 4. Run the QR-to-handover demo (CQ-07) | Record the café's end-to-end acceptance results and confirm receipt on the test phone. | Follow the [demo setup guide](SETUP.md) and record results in the [test handoff](TEST.md). Capture LINE's acceptance and actual phone receipt as distinct results. | **Ask the owner** which café device and LINE test accounts to use and who will sign off. |
+
+Use the ticket dependencies below to determine which work can run in parallel. Before launch, confirm the [success measures](REQUIREMENT.md#features-and-acceptance-criteria), [fallback for customers without LINE](APP_FLOW.md#errors-and-recovery), [logo and café name](UI_DESIGN.md#design-overview), and [data retention](BACKEND_SCHEMA.md#data-access-and-permissions) with the owner.
+
 ## Ticket order and verification
 
 Keep each ticket to one reviewable commit and run its acceptance checks before handing it off. A ticket can start when its listed blockers are complete. The hosting and LINE checks can run alongside local feature work after CQ-01. Use test adapters for local identity and delivery outcomes and PostgreSQL for queue and session behavior.

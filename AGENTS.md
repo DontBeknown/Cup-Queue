@@ -1,6 +1,6 @@
 # CupQueue project conventions
 
-CupQueue is a single Next.js and TypeScript app for the café's LINE pickup queue. Use the [requirements](REQUIREMENT.md) for behavior, the [domain glossary](CONTEXT.md) for terminology, the [architecture](ARCHITECHTURE.md) for modules and PostgreSQL, the [HTTP route contract](ARCHITECHTURE.md#http-routes) for browser calls, the [UI design](UI_DESIGN.md) for Thai copy and interaction, and the [implementation plan](IMPLEMENTATION.md) for ticket order and verification.
+CupQueue is a single Next.js and TypeScript app for the café's LINE pickup queue. Use the [requirements](docs/REQUIREMENT.md) for behavior, the [domain glossary](docs/CONTEXT.md) for terminology, the [architecture](docs/ARCHITECHTURE.md) for modules, the [backend schema](docs/BACKEND_SCHEMA.md) for stored data and access, the [HTTP route contract](docs/ARCHITECHTURE.md#http-routes) for browser calls, the [app flow](docs/APP_FLOW.md) for user journeys, the [UI design](docs/UI_DESIGN.md) for Thai copy and interaction, and the [implementation plan](docs/IMPLEMENTATION.md) for ticket order and verification.
 
 ## File layout
 

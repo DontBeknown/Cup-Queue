@@ -4,6 +4,23 @@ Customers should be able to hold up their phone and show a barista their number 
 
 This proposal follows the [pickup requirements](REQUIREMENT.md) and [implementation tickets](IMPLEMENTATION.md). The sketches use **#024** for one visit. Brackets indicate a button. All customer and staff copy is in Thai.
 
+## Design overview
+
+Make the pickup number readable at a glance. Use a cream background (`#FFF9F0`), dark brown text (`#34251D`), and brown primary buttons (`#92400E`). Use light green (`#DDF5E6`) with dark green text (`#15543A`) for the Ready status.
+
+Use Noto Sans Thai for headings and body copy. Set status headings in 24 px bold and body text and form inputs in 16 px. The pickup number is the largest text on the mobile ticket. Use solid primary buttons with white text and outlined secondary buttons. Give each button a target of at least 48 × 48 CSS px.
+
+| Route | Layout and controls |
+| --- | --- |
+| `/` | Shows the CupQueue name and the description **Drink pickup queue** (**ระบบคิวรับเครื่องดื่ม**). |
+| `/customer` | A white ticket on cream with the number and date centered above the status and instructions. A closed ticket offers **Get a new queue number** (**รับคิวใหม่**). |
+| `/staff` | A centered sign-in form. After sign-in, the dashboard shows the **Manage queue** heading, search, the refresh button, and cream and light green queue panels. |
+| `/line-smoke` | A temporary test page with a heading, test code field, **Send test message** button, and result message. |
+
+See the [app flow](APP_FLOW.md) for entry points and error recovery.
+
+**Ask the owner** whether the café wants its name or logo on the ticket or printed QR sign. Confirm the approved name and artwork before replacing the CupQueue branding.
+
 ## Customer ticket inside LINE
 
 The customer scans the café QR code, adds the Official Account and taps **รับคิว**. Open directly to their ticket. Retrieve their existing open number first. On a new visit, issue one number even if they tap twice.
@@ -11,28 +28,30 @@ The customer scans the café QR code, adds the Official Account and taps **ร�
 | Before ordering | When ready |
 | :---: | :---: |
 | CupQueue | CupQueue |
-| หมายเลขคิวของคุณ | หมายเลขคิวของคุณ |
+| Your pickup number (หมายเลขคิวของคุณ) | Your pickup number (หมายเลขคิวของคุณ) |
 | **#024** | **#024** |
-| 15 ธ.ค. 2569 | 15 ธ.ค. 2569 |
-| **รอพนักงานยืนยัน** | **พร้อมรับแล้ว** |
-| แสดงหมายเลขนี้เมื่อสั่งที่เคาน์เตอร์ | แสดงหมายเลขนี้เพื่อรับออเดอร์ที่เคาน์เตอร์ |
+| 15 December 2026 (15 ธ.ค. 2569) | 15 December 2026 (15 ธ.ค. 2569) |
+| **Waiting for staff confirmation** (รอพนักงานยืนยัน) | **Ready for pickup** (พร้อมรับแล้ว) |
+| Show this number when ordering at the counter. (แสดงหมายเลขนี้เมื่อสั่งที่เคาน์เตอร์) | Show this number to collect your order at the counter. (แสดงหมายเลขนี้เพื่อรับออเดอร์ที่เคาน์เตอร์) |
 
 Use a single white ticket on warm cream. Center the number in the upper half with its issue date directly below. A dashed line separates it from a full-width status band. Keep the number still when the status changes. At Ready, turn the band green and pair a checkmark with the pickup instruction.
 
 The customer can leave LINE and reopen the same ticket. They can show either the ticket or this message at pickup.
 
 > ออเดอร์ #024 พร้อมรับที่เคาน์เตอร์แล้ว
+>
+> Order #024 is ready for pickup at the counter.
 
 ### What changes on the ticket
 
 | Stage | Status heading | Next step shown to the customer |
 | --- | --- | --- |
-| Waiting for activation | รอพนักงานยืนยัน | แสดงหมายเลขนี้เมื่อสั่งที่เคาน์เตอร์ |
-| New | รับออเดอร์แล้ว | รอข้อความทาง LINE เมื่อออเดอร์พร้อมรับ |
-| Preparing | กำลังเตรียมออเดอร์ | กลับมาดูสถานะที่หน้านี้ได้ |
-| Ready | พร้อมรับแล้ว | แสดงหมายเลขนี้เพื่อรับออเดอร์ที่เคาน์เตอร์ |
-| Picked up | รับสินค้าเรียบร้อยแล้ว | ขอบคุณที่ใช้บริการ · [รับคิวใหม่] |
-| Expired | คิวหมดอายุแล้ว | กรุณารับคิวใหม่ก่อนสั่งที่เคาน์เตอร์ · [รับคิวใหม่] |
+| Waiting for activation | Waiting for staff confirmation (รอพนักงานยืนยัน) | Show this number when ordering at the counter. (แสดงหมายเลขนี้เมื่อสั่งที่เคาน์เตอร์) |
+| New | Order received (รับออเดอร์แล้ว) | Wait for a LINE message when your order is ready. (รอข้อความทาง LINE เมื่อออเดอร์พร้อมรับ) |
+| Preparing | Preparing your order (กำลังเตรียมออเดอร์) | Come back here to check your status. (กลับมาดูสถานะที่หน้านี้ได้) |
+| Ready | Ready for pickup (พร้อมรับแล้ว) | Show this number to collect your order at the counter. (แสดงหมายเลขนี้เพื่อรับออเดอร์ที่เคาน์เตอร์) |
+| Picked up | Pickup complete (รับสินค้าเรียบร้อยแล้ว) | Thank you. (ขอบคุณที่ใช้บริการ) · [Get a new queue number / รับคิวใหม่] |
+| Expired | Queue number expired (คิวหมดอายุแล้ว) | Get a new queue number before ordering at the counter. (กรุณารับคิวใหม่ก่อนสั่งที่เคาน์เตอร์) · [Get a new queue number / รับคิวใหม่] |
 
 For the two closed states, reduce the previous number to a small dated reference and make the outcome the heading. A customer still viewing the page can tap **รับคิวใหม่** to start again. Refreshing the status alone never creates another number.
 
@@ -46,19 +65,19 @@ Center a form up to 400 px wide. Stack **เข้าสู่ระบบพน
 
 Place **จัดการคิว** and **ออกจากระบบ** in the header, with **อัปเดตคิว** above both lists. Use a warm cream panel for waiting tickets and a soft green panel for active orders. Display the live count beside each heading.
 
-### รอยืนยันวันนี้
+### Waiting for confirmation today
 
 List today's waiting tickets in ascending number order. Each row shows its number, issue date, **รอยืนยัน**, and **ยืนยันคิว #024**. Put **ยืนยันคิวหลังลูกค้าชำระเงินแล้ว** above the list. On activation, move the row to the active list, announce **เพิ่มคิว #024 แล้ว**, and focus the moved row if the action held focus. Show **ยังไม่มีคิวรอยืนยัน** when the list is empty.
 
-### คิวที่กำลังดำเนินการ
+### Active pickups
 
 Keep rows in activation order, oldest first. Align numbers at the left and next actions at the right. Each row has one primary action. These examples show three different orders after staff activate #024.
 
-| หมายเลขคิว | สถานะ | การแจ้งเตือน | ขั้นตอนถัดไป |
+| Pickup number | Status | Notification | Next action |
 | --- | --- | --- | --- |
-| **#022** · 15 ธ.ค. | พร้อมรับ | ส่งไม่สำเร็จ [ลองส่งอีกครั้ง] | [รับแล้ว] |
-| **#023** · 15 ธ.ค. | กำลังเตรียม | — | [พร้อมรับและแจ้ง LINE] |
-| **#024** · 15 ธ.ค. | ออเดอร์ใหม่ | — | [เริ่มเตรียม] |
+| **#022** · 15 Dec. | Ready (พร้อมรับ) | Send failed (ส่งไม่สำเร็จ) · [Retry sending / ลองส่งอีกครั้ง] | [Picked up / รับแล้ว] |
+| **#023** · 15 Dec. | Preparing (กำลังเตรียม) | — | [Mark ready and notify on LINE / พร้อมรับและแจ้ง LINE] |
+| **#024** · 15 Dec. | New order (ออเดอร์ใหม่) | — | [Start preparing / เริ่มเตรียม] |
 
 - **Preparing.** Update the row in place. The primary button names the action that will send the message. Keep row positions stable during refresh.
 - **Ready.** Show **พร้อมรับ** as soon as the server saves it. Show **กำลังส่ง…** while sending. On acceptance, show **LINE รับคำขอแล้ว**. The customer can collect the order even if the message fails.
@@ -69,11 +88,11 @@ Keep rows in activation order, oldest first. Align numbers at the left and next 
 
 | Situation | What appears | Recovery |
 | --- | --- | --- |
-| Opening a ticket | กำลังตรวจสอบคิว… | Reserve the number area until the server responds. |
-| LINE identity unavailable | ยืนยันบัญชี LINE ไม่สำเร็จ | Offer **ลองอีกครั้ง** and explain **เปิดจากปุ่มรับคิวในแชตร้าน**. |
-| Status refresh fails | อัปเดตสถานะไม่ได้ · ข้อมูลล่าสุด 14:32 น. | Keep the last confirmed number and status visible. Offer **ลองอีกครั้ง**. |
-| Staff action times out | ยังยืนยันสถานะไม่ได้ | Fetch the saved state before enabling another action. Keep the row visible until confirmed. |
-| Staff session ends | กรุณาเข้าสู่ระบบอีกครั้ง | Hide queue data, return to sign-in and reload the queue after authentication. |
+| Opening a ticket | Checking your pickup number… (กำลังตรวจสอบคิว…) | Reserve the number area until the server responds. |
+| LINE identity unavailable | Could not verify your LINE account. (ยืนยันบัญชี LINE ไม่สำเร็จ) | Offer **Try again** (**ลองอีกครั้ง**) and tell the customer to open the ticket from the café chat's **Get a queue number** button (**เปิดจากปุ่มรับคิวในแชตร้าน**). |
+| Status refresh fails | Could not update status · Last updated 14:32 (อัปเดตสถานะไม่ได้ · ข้อมูลล่าสุด 14:32 น.) | Keep the last confirmed number and status visible. Offer **Try again** (**ลองอีกครั้ง**). |
+| Staff action times out | Status could not be confirmed. (ยังยืนยันสถานะไม่ได้) | Fetch the saved state before enabling another action. Keep the row visible until confirmed. |
+| Staff session ends | Please sign in again. (กรุณาเข้าสู่ระบบอีกครั้ง) | Hide queue data, return to sign-in, and reload the queue after authentication. |
 
 Refresh visible screens automatically and check again when the user returns. Preserve focus and scroll position on unchanged rows. During a save, disable only the affected action and show **กำลังบันทึก…**. Reserve space for feedback so a second control cannot slide under the user's finger.
 

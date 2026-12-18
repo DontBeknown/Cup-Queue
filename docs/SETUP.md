@@ -25,7 +25,7 @@
 3. Set `DATABASE_URL` in a private terminal session to the **direct** connection for that same Neon database. From the repository, run `npm run db:migrate` and confirm that all pending migrations, including `1765843200002_ready-notifications.sql`, finish successfully. Clear the terminal session's variable afterward. In PowerShell, run `Remove-Item Env:DATABASE_URL` when finished.
 4. Once the environment variables are set, run `npx.cmd vercel@latest deploy --prod`. Check that `/api/health` returns HTTP 200 and `{"status":"ok"}`. Open `/staff` on the café device and sign in with the configured credentials.
 
-See the [existing Vercel and Neon walkthrough](../README.md#deploy-the-café-demo).
+See the [developer guide's Vercel and Neon walkthrough](DEVELOPER_GUIDE.md#deploy-the-café-demo).
 
 ## Connect the Official Account
 

@@ -4,6 +4,22 @@ CupQueue is one Next.js and TypeScript app on Vercel with Neon PostgreSQL. The c
 
 Use [REQUIREMENT.md](REQUIREMENT.md) for product behavior, [CONTEXT.md](CONTEXT.md) for pickup terminology, [UI_DESIGN.md](UI_DESIGN.md) for Thai copy and screen behavior, and [IMPLEMENTATION.md](IMPLEMENTATION.md) for ticket order and acceptance checks.
 
+## Technology choices
+
+| Area | Technology | Why we use it |
+| --- | --- | --- |
+| Web app and API | Next.js App Router, React, and TypeScript on Node.js 24 | Keeps the customer ticket, staff dashboard, and API in one application. TypeScript checks data types across modules, and the server checks permissions before returning protected data. |
+| Database | Neon PostgreSQL for the demo, with `pg` for connections and `node-pg-migrate` for schema changes | Enforces unique daily pickup numbers, handles concurrent claims, and saves the Ready status and its notification together. |
+| Customer identity | LINE LIFF and LINE Login | Opens inside LINE and verifies the customer's account on the server before accessing a ticket or choosing a message recipient. |
+| Staff sign-in | Shared café credentials and PostgreSQL sessions | Supports the shared staff screen, lets the server revoke a session on sign-out, and applies one sign-in attempt limit across app instances. |
+| Hosting | Vercel | Provides a stable HTTPS URL for staff and LIFF and keeps connection settings and credentials in the server environment. |
+| Ready notifications | LINE Messaging API | Sends the pickup message in the café chat to the LINE account that claimed the ticket. LINE is the notification channel for the first release. |
+| Development and testing | Docker Compose with PostgreSQL and LINE test adapters | Uses the same database engine as the demo and simulates message delivery outcomes without notifying real customers. |
+
+The demo uses a Vercel project, a Neon database, and a LINE Official Account with LINE Login and Messaging API channels under the same provider. See the [demo setup guide](SETUP.md) for configuration and the [backend schema](BACKEND_SCHEMA.md) for data access.
+
+**Ask the owner** to confirm who administers Vercel, Neon, and LINE and which monthly budget and message quota the café approves for live use.
+
 ## Server modules
 
 | Module | Interface and ownership |
@@ -128,6 +144,11 @@ erDiagram
         text token_hash PK
         timestamptz expires_at
     }
+    staff_sign_in_limit {
+        boolean singleton PK
+        integer failed_attempts
+        timestamptz window_ends_at
+    }
 ```
 
 | Table | Columns and constraints |
@@ -136,6 +157,7 @@ erDiagram
 | `pickup_number` | `id uuid PRIMARY KEY`, `issue_date date` referencing the daily counter, `number integer` greater than zero, `line_user_id text`, `status text`, `issued_at timestamptz`, nullable `activated_at timestamptz`. Unique on `(issue_date, number)`. |
 | `ready_notification` | `pickup_id uuid PRIMARY KEY` referencing the pickup, `recipient_line_user_id text`, `message text`, `retry_key uuid UNIQUE`, `status text`, `created_at timestamptz`, nullable `first_attempt_at timestamptz`, nullable `send_lease_until timestamptz`, `attempt_count integer` defaulting to zero, and nullable `last_failure_kind text` for `temporary`, `unknown`, or `permanent`. |
 | `staff_session` | `token_hash text PRIMARY KEY` and `expires_at timestamptz`. Delete the session on sign-out. |
+| `staff_sign_in_limit` | `singleton boolean PRIMARY KEY` constrained to `true`, `failed_attempts integer` greater than or equal to zero, and `window_ends_at timestamptz`. One seeded row shares the limit across instances. |
 
 All columns are required except those marked nullable. Use checks for valid stored statuses, nonnegative attempt counts, and the relationship between pickup status and activation time. Add a partial unique index on `pickup_number(line_user_id)` for `waiting_for_activation`, `new`, `preparing`, and `ready`. Map SQL names to TypeScript at the persistence seam.
 
